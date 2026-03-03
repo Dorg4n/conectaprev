@@ -1,0 +1,3713 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard App - Banrisul</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-blue: #010555;
+            --accent-blue: #4a8df8;
+            --footer-bg-image: url('BG2.png');
+            --transition-speed: 1s;
+            --notification-color: #affbfd;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+        }
+
+        body {
+            background-color: #ffffff;
+            min-height: 100vh;
+            padding-bottom: 120px;
+        }
+
+        /* --- HEADER E CONTEÚDO --- */
+        .header-container {
+            background-image: var(--footer-bg-image); 
+            background-size: cover;
+            background-position: center;
+            background-color: var(--primary-blue); 
+            color: white;
+            padding: 40px 20px 40px 20px;
+            border-bottom-left-radius: 60px;
+            border-bottom-right-radius: 60px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .top-bar { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: fadeInLeft 0.6s ease forwards;
+            animation-delay: 0.1s;
+        }
+        .user-greeting { display: flex; align-items: center; gap: 15px; }
+        .user-greeting h2 { font-size: 1.1rem; font-weight: 600; }
+        .user-greeting p { font-size: 0.8rem; opacity: 0.9; }
+        
+        .bell-btn { 
+            background: rgba(255, 255, 255, 0.3); 
+            width: 45px; 
+            height: 45px; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative;
+            cursor: pointer;
+        }
+        .bell-btn::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            width: 10px;
+            height: 10px;
+            background-color: var(--notification-color);
+            border-radius: 50%;
+        }
+
+        .salary-display { 
+            text-align: center; 
+            margin-bottom: 25px;
+            opacity: 0;
+            animation: fadeInUp 0.7s ease forwards;
+            animation-delay: 0.2s;
+        }
+        .salary-display .label { color:#adf9fb; display: block; font-weight: 700; font-size: 0.75rem; letter-spacing: 1.2px; margin-bottom: 4px; }
+        .salary-value { font-weight: 900; font-size: 3rem; display: flex; align-items: center; justify-content: center; }
+        .currency-symbol { font-weight: 500; font-size: 1.2rem; margin-right: 8px; }
+        
+        .cents {
+            font-size: 0.5em;
+            vertical-align: super;
+            margin-top: 5px;
+            font-weight: 700;
+        }
+
+        .action-group { 
+            display: flex; 
+            flex-direction: row; 
+            justify-content: center; 
+            align-items: center;
+            gap: 8px; 
+            width: 100%; 
+            padding: 0 15px;
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeInUp 0.6s ease forwards;
+            animation-delay: 0.3s;
+        }
+        .btn { 
+            height: 40px; 
+            border-radius: 30px; 
+            text-decoration: none; 
+            font-size: 0.7rem; 
+            font-weight: 800; 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center;
+            gap: 8px;
+            transition: 0.3s; 
+            position: relative; 
+            white-space: nowrap; 
+        }
+
+        .btn-full {
+            flex: none;
+            width: 100%;
+            max-width: 80%;
+            padding: 0 15px;
+        }
+
+        .btn-small {
+            flex: none; 
+            padding: 0 18px; 
+            gap: 8px;
+        }
+
+        .btn-white { background: #ffffff; color: var(--primary-blue); }
+        .btn-outline { border: 2px solid #ffffff; color: #ffffff; background: transparent; }
+        .btn i { font-size: 0.85rem; }
+
+        .reserve-balance-box {
+            background: rgba(1, 5, 85, 0.45);
+            border-radius: 35px;
+            padding: 10px;
+            text-align: center;
+            margin: 0 auto;
+            max-width: 80%;
+            opacity: 0;
+            animation: fadeInUp 0.6s ease forwards;
+            animation-delay: 0.4s;
+        }
+        .reserve-label {
+            display: block;
+            letter-spacing: 1px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .reserve-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .reserve-currency {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-right: 5px;
+        }
+        
+        .content-body { padding: 0 20px; }
+        .cards-carousel {
+            position: relative;
+            margin: 0 -20px 40px;
+        }
+        .cards-viewport {
+            overflow: hidden;
+            padding: 0 20px;
+            touch-action: pan-y;
+        }
+        .cards-grid {
+            display: flex;
+            gap: 15px;
+            transition: transform 0.35s ease;
+        }
+        .carousel-controls {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 2px;
+            margin-top: 4px;
+            padding-right: 26px;
+            transform: translateY(8px);
+        }
+        .carousel-arrow {
+            width: 34px;
+            height: 34px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .carousel-arrow::before {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border-top: 5px solid #010555;
+            border-right: 5px solid #010555;
+            border-radius: 3px;
+            display: block;
+        }
+        .carousel-arrow-left::before {
+            transform: rotate(-135deg);
+        }
+        .carousel-arrow-right::before {
+            transform: rotate(45deg);
+        }
+        .carousel-arrow:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+        .card { 
+            background: var(--primary-blue); 
+            color: white; 
+            border-radius: 18px; 
+            padding: 20px 15px; 
+            min-width: 160px;
+            min-height: 140px; 
+            position: relative; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            text-align: center; 
+            font-weight: 600; 
+            font-size: 0.75rem; 
+            line-height: 1.2;
+            flex: 0 0 calc((100% - 15px) / 2);
+            opacity: 0;
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .card-icon { position: absolute; top: 15px; right: 15px; }
+        
+        .video-slot-section {
+            opacity: 0;
+            animation: fadeInUp 0.6s ease forwards;
+            animation-delay: 0.5s;
+        }
+
+        .video-slot-title {
+            color: var(--primary-blue);
+            text-align: center;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .video-slot {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: none;
+            border-radius: 18px;
+            display: flex; 
+            justify-content: center;
+            align-items: center; 
+            color: var(--primary-blue);
+            background: transparent;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 0;
+            margin: 0 auto;
+        }
+        .video-player-shell {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #000;
+        }
+        .video-slot video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+            display: block;
+            background: #000;
+        }
+        .video-fullscreen-btn {
+            position: absolute;
+            right: 10px;
+            bottom: 22px;
+            width: 34px;
+            height: 34px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: #fff;
+            font-size: 1.1rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+            padding: 0;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+            pointer-events: auto;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+        .video-volume-btn {
+            position: absolute;
+            right: 52px;
+            bottom: 22px;
+            width: 34px;
+            height: 34px;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: #fff;
+            font-size: 1rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+            padding: 0;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+            pointer-events: auto;
+            opacity: 1;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .video-fullscreen-btn:focus,
+        .video-fullscreen-btn:active,
+        .video-volume-btn:focus,
+        .video-volume-btn:active {
+            outline: none;
+            background: transparent;
+        }
+        .video-volume-panel {
+            position: absolute;
+            right: 50px;
+            bottom: 62px;
+            width: 110px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            z-index: 3;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(4px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+        .video-volume-panel.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        .video-volume-slider {
+            width: 100%;
+            accent-color: #ffffff;
+        }
+        #videoPlayerShell.video-controls-hidden .video-fullscreen-btn,
+        #videoPlayerShell.video-controls-hidden .video-volume-btn {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #contrachequeVideo::-webkit-media-controls-fullscreen-button {
+            display: none !important;
+        }
+        #contrachequeVideo::-webkit-media-controls-mute-button,
+        #contrachequeVideo::-webkit-media-controls-volume-slider,
+        #contrachequeVideo::-webkit-media-controls-volume-control-container {
+            display: none !important;
+        }
+        #contrachequeVideo::-webkit-media-controls-overflow-button,
+        #contrachequeVideo::-webkit-media-controls-menu-button,
+        #contrachequeVideo::-webkit-media-controls-more-button {
+            display: none !important;
+        }
+        #videoPlayerShell:fullscreen,
+        #videoPlayerShell:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #videoPlayerShell:fullscreen #contrachequeVideo,
+        #videoPlayerShell:-webkit-full-screen #contrachequeVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 0;
+            position: relative;
+            z-index: 1;
+        }
+        #videoPlayerShell:fullscreen .video-fullscreen-btn,
+        #videoPlayerShell:-webkit-full-screen .video-fullscreen-btn,
+        #videoPlayerShell:fullscreen .video-volume-btn,
+        #videoPlayerShell:-webkit-full-screen .video-volume-btn {
+            display: flex;
+            z-index: 20;
+            pointer-events: auto;
+        }
+        #videoPlayerShell:fullscreen .video-volume-panel.visible,
+        #videoPlayerShell:-webkit-full-screen .video-volume-panel.visible {
+            display: flex;
+            z-index: 21;
+            pointer-events: auto;
+        }
+        #videoPlayerShell.force-landscape-ui .video-fullscreen-btn {
+            left: 35px;
+            right: auto;
+            bottom: 22px;
+            transform: rotate(90deg);
+            -webkit-transform: rotate(90deg);
+            transform-origin: center;
+        }
+        #videoPlayerShell.force-landscape-ui .video-volume-btn {
+            left: 35px;
+            right: auto;
+            bottom: 64px;
+            transform: rotate(90deg);
+            -webkit-transform: rotate(90deg);
+            transform-origin: center;
+        }
+        #videoPlayerShell.force-landscape-ui .video-volume-btn.panel-open {
+            transform: translateY(-110px) rotate(90deg);
+            -webkit-transform: translateY(-110px) rotate(90deg);
+        }
+        #videoPlayerShell.force-landscape-ui .video-volume-panel {
+            left: -2px;
+            right: auto;
+            bottom: 100px;
+            transform: translateX(-8px) rotate(90deg);
+            -webkit-transform: translateX(-8px) rotate(90deg);
+            transform-origin: center;
+        }
+        #videoPlayerShell.force-landscape-ui .video-volume-panel.visible {
+            transform: translateX(0) rotate(90deg);
+            -webkit-transform: translateX(0) rotate(90deg);
+        }
+        #videoPlayerShell:fullscreen::backdrop {
+            background: #000;
+        }
+        @media (orientation: portrait) {
+            #videoPlayerShell:fullscreen #contrachequeVideo,
+            #videoPlayerShell:-webkit-full-screen #contrachequeVideo,
+            video.force-landscape-fullscreen:fullscreen,
+            video.force-landscape-fullscreen:-webkit-full-screen {
+                width: 100vh !important;
+                height: 100vw !important;
+                object-fit: contain;
+                transform: translate(-50%, -50%) rotate(90deg) !important;
+                -webkit-transform: translate(-50%, -50%) rotate(90deg) !important;
+                transform-origin: center center;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                z-index: 2;
+                border-radius: 0;
+                background: #000;
+            }
+        }
+
+        /* --- RODAPÉ --- */
+        .nav-wrapper {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            height: 110px;
+            z-index: 100;
+            display: flex;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+        .nav-background {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--primary-blue);
+            background-image: var(--footer-bg-image);
+            background-size: cover;
+            background-position: center bottom;
+            clip-path: url(#gooey-up);
+            -webkit-clip-path: url(#gooey-up);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .nav-links-container {
+            width: 100%;
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            margin-bottom: 5px;
+            pointer-events: auto;
+        }
+        .nav-link {
+            text-align: center;
+            color: white;
+            text-decoration: none;
+            font-size: 0.75rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.4s ease;
+            cursor: pointer;
+        }
+        .nav-icon-img {
+            width: 28px; 
+            height: 28px;
+            margin-bottom: 6px;
+            object-fit: contain;
+        }
+        
+        /* AQUI: Ajuste de escala e adição do brilho (drop-shadow) */
+        .nav-link.active { 
+            transform: translateY(-20px) scale(1.2); 
+            filter: drop-shadow(0 0 8px rgba(175, 251, 253, 0.8));
+        }
+        
+        .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+        /* --- MENU SANDUÍCHE --- */
+        .menu-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .menu-overlay.active {
+            display: block;
+        }
+
+        .sidebar-menu {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            max-width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            z-index: 1000;
+            transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* Internet Explorer 10+ */
+        }
+
+        .sidebar-menu::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+        .sidebar-menu.active {
+            left: 0;
+        }
+
+        .menu-header {
+            background: transparent;
+            color: #010555;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .sidebar-menu .menu-header.animate-out {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .sidebar-menu.active .menu-header {
+            opacity: 1;
+            transform: translateX(0);
+            transition-delay: 0.1s;
+        }
+
+        .menu-user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .menu-user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: rgba(1, 5, 85, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #010555;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .menu-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .menu-user-avatar i {
+            position: relative;
+            z-index: 1;
+        }
+
+        .menu-user-text p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin: 0;
+            color: #010555;
+        }
+
+        .menu-user-text h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 3px 0 0 0;
+            color: #010555;
+        }
+
+        .menu-close-btn {
+            background: none;
+            border: none;
+            color: #010555;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s ease;
+        }
+
+        .menu-close-btn:hover {
+            opacity: 0.7;
+        }
+
+        .menu-close-btn i {
+            color: #010555;
+            font-size: 1.5rem;
+        }
+
+        .menu-content {
+            flex: 1;
+            padding: 20px;
+            border-radius: 0 0 30px 30px;
+            padding-bottom: 30px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .menu-section {
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .sidebar-menu.active .menu-section {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .sidebar-menu.active .menu-section:nth-child(1) { transition-delay: 0.15s; }
+        .sidebar-menu.active .menu-section:nth-child(2) { transition-delay: 0.25s; }
+        .sidebar-menu.active .menu-section:nth-child(3) { transition-delay: 0.35s; }
+
+        .sidebar-menu .menu-section.animate-out {
+            opacity: 0 !important;
+            transform: translateX(-30px) !important;
+            transition-delay: 0s !important;
+        }
+
+        .menu-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #010555;
+            margin-bottom: 15px;
+        }
+
+        .menu-cards-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .menu-card {
+            background: #010555;
+            color: white;
+            padding: 18px 10px;
+            border-radius: 25px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            min-height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .sidebar-menu.active .menu-card {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .sidebar-menu.active .menu-card:nth-child(1) { transition-delay: 0.2s; }
+        .sidebar-menu.active .menu-card:nth-child(2) { transition-delay: 0.25s; }
+        .sidebar-menu.active .menu-card:nth-child(3) { transition-delay: 0.3s; }
+        .sidebar-menu.active .menu-card:nth-child(4) { transition-delay: 0.35s; }
+        .sidebar-menu.active .menu-card:nth-child(5) { transition-delay: 0.4s; }
+        .sidebar-menu.active .menu-card:nth-child(6) { transition-delay: 0.45s; }
+
+        .sidebar-menu .menu-card.animate-out {
+            opacity: 0 !important;
+            transform: translateX(-30px) !important;
+            transition-delay: 0s !important;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .menu-card i {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .menu-footer {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .menu-footer-btn {
+            flex: 0 1 auto;
+            padding: 0.6em 1.1em;
+            border: none;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 0;
+            min-height: 2.6em;
+            white-space: nowrap;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        .menu-footer-btn.config {
+            flex-grow: 1.35;
+        }
+
+        .menu-footer-btn.logout {
+            flex-grow: 1;
+        }
+
+        .menu-footer-btn.config {
+            background-color: white;
+            color: #010555;
+            border: none;
+        }
+
+        .menu-footer-btn.logout {
+            background-color: white;
+            color: #010555;
+            border: none;
+        }
+
+        .menu-footer-btn:hover {
+            opacity: 0.8;
+        }
+
+        /* Tela de Notificações Deslizante */
+        .notifications-screen {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100vh;
+            background-color: #ffffff;
+            z-index: 10000;
+            transition: right 0.4s ease;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notifications-screen.active {
+            right: 0;
+        }
+
+        .notifications-header {
+            background: transparent;
+            color: #010555;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .notifications-bell-icon {
+            width: 45px;
+            height: 45px;
+            background: var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .notifications-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .notifications-subtitle {
+            color: var(--primary-blue);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .notification-item {
+            background: var(--primary-blue);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            overflow: hidden;
+            touch-action: pan-y;
+            will-change: transform, opacity;
+        }
+
+        .notification-item.read {
+            background: #e8e8e8;
+        }
+
+        .notification-item.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification-item.animate-out {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+
+        .notification-text {
+            flex: 1;
+        }
+
+        .notification-title {
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .notification-item.read .notification-title {
+            color: #666666;
+        }
+
+        .notification-description {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .notification-item.read .notification-description {
+            color: #888888;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notification-item.read .notification-close {
+            color: #666666;
+        }
+
+        .notifications-footer {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .notifications-btn {
+            padding: 14px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .notifications-btn:hover {
+            opacity: 0.8;
+        }
+
+        .btn-clear-all {
+            background: #e8e8e8;
+            color: var(--primary-blue);
+        }
+
+        /* Tela de Configurações Deslizante */
+        .settings-screen {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100vh;
+            background-color: #ffffff;
+            z-index: 10000;
+            transition: left 0.4s ease;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .settings-screen.active {
+            left: 0;
+        }
+
+        .biometry-transition-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            z-index: 20000;
+            transform: translateX(-100%);
+            opacity: 1;
+            pointer-events: none;
+            transition: transform 0.45s ease;
+        }
+
+        .biometry-transition-overlay.active {
+            transform: translateX(0);
+        }
+
+        .settings-screen .menu-header {
+            opacity: 1;
+            transform: translateY(0);
+            justify-content: flex-end;
+        }
+
+        .settings-screen .menu-user-info {
+            display: none;
+        }
+
+        .settings-main-content {
+            flex: 0 0 auto;
+            padding: 20px 20px 0 20px;
+            min-height: calc(100vh - 210px);
+        }
+
+        .settings-sidebar {
+            width: 100%;
+            background-color: #010555;
+            color: white;
+            padding: 30px 30px 40px 30px;
+            display: flex;
+            flex-direction: column;
+            background-image: var(--footer-bg-image);
+            background-size: cover;
+            background-position: center;
+            margin-top: 20px;
+            border-radius: 30px 30px 0 0;
+        }
+
+        .settings-header {
+            margin-bottom: 30px;
+        }
+
+        .settings-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #010555;
+            margin-bottom: 10px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .settings-title.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .settings-title.animate-out {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .settings-section {
+            margin-bottom: 40px;
+        }
+
+        .settings-section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #010555;
+            margin-bottom: 25px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .settings-section-title.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .settings-section-title.animate-out {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .settings-item.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .settings-item.animate-out {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+
+        .settings-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .settings-biometry-section {
+            margin-bottom: 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 1;
+            transform: none;
+        }
+
+        .settings-biometry-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: rgba(1, 5, 85, 0.08);
+            border: 2px solid #010555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .settings-biometry-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .settings-biometry-avatar i {
+            font-size: 2.6rem;
+            color: #010555;
+        }
+
+        .settings-biometry-change-btn {
+            width: 100%;
+            border: none;
+            background: #010555;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+
+        .settings-biometry-change-btn:hover {
+            opacity: 0.85;
+        }
+
+        .checkbox-custom {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border: 2px solid #010555;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            background-color: #ffffff;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-custom:checked {
+            background-color: #010555;
+            border-color: #010555;
+        }
+
+        .checkbox-custom:checked::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 6px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .settings-label {
+            font-size: 1rem;
+            color: #666666;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .settings-disclaimer {
+            font-size: 0.95rem;
+            color: #888888;
+            font-style: italic;
+            margin-top: 15px;
+            padding: 12px 15px;
+            background-color: #f9f9f9;
+            border-left: 3px solid #010555;
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+
+        .support-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .support-contact {
+            font-size: 1rem;
+            margin-bottom: 0;
+            color: white;
+            text-align: center;
+        }
+
+        .support-phone {
+            font-weight: 700;
+            font-size: 1.2rem;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .arrow-left-icon {
+            width: 12px;
+            height: 12px;
+            border-left: 3px solid #010555;
+            border-bottom: 3px solid #010555;
+            transform: rotate(45deg);
+        }
+
+        .settings-sidebar-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .support-info {
+            width: 100%;
+            text-align: center;
+        }
+
+        .support-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .btn-feedback {
+            background-color: #ffffff;
+            color: #010555;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        .btn-back-settings {
+            background-color: #ffffff;
+            color: #010555;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .settings-sidebar-content {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .support-actions {
+                width: 100%;
+            }
+        }
+
+        .menu-footer-section {
+            background-image: var(--footer-bg-image);
+            background-size: cover;
+            background-position: center;
+            background-color: var(--primary-blue);
+            padding: 0px 20px 0px 20px;
+            margin-top: auto;
+            border-radius: 30px 30px 0 0;
+            flex-shrink: 0;
+        }
+
+        /* Modal de Confirmação */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: #010555;
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            color: white;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .modal-subtitle {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn-no {
+            background-color: white;
+            color: #010555;
+        }
+
+        .modal-btn-no:hover {
+            background-color: #f0f0f0;
+        }
+
+        .modal-btn-yes {
+            background-color: white;
+            color: #010555;
+        }
+
+        .modal-btn-yes:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* --- BARRA LATERAL DE ACESSIBILIDADE --- */
+        .accessibility-sidebar {
+            position: fixed;
+            right: 0;
+            top: 30%;
+            transform: translateY(-50%);
+            z-index: 150;
+            background: #010555;
+            border-radius: 24px 0 0 24px;
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.15);
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            animation: slideInRight 0.8s ease forwards;
+            animation-delay: 0.5s;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateY(-50%) translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(-50%) translateX(0);
+            }
+        }
+
+        .accessibility-btn {
+            width: 88px;
+            height: 88px;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            position: relative;
+            border-radius: 15px;
+        }
+
+        .accessibility-btn.active {
+            background: #7FFFD4;
+        }
+
+        .accessibility-btn.active img {
+            filter: brightness(0) saturate(100%);
+        }
+
+        .accessibility-btn.active i {
+            color: #010555;
+        }
+
+        .accessibility-btn img {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+        }
+
+        /* Reduzir tamanho para o ícone do T */
+        .accessibility-btn:nth-child(3) img {
+            width: 34px;
+            height: 34px;
+        }
+
+        .accessibility-btn i {
+            color: white;
+            font-size: 1.898rem;
+        }
+
+        /* Animação para cada botão */
+        .accessibility-btn:nth-child(1) { animation-delay: 0.6s; }
+        .accessibility-btn:nth-child(2) { animation-delay: 0.7s; }
+        .accessibility-btn:nth-child(3) { animation-delay: 0.8s; }
+
+        @media screen and (max-width: 768px) {
+            .accessibility-sidebar {
+                padding: 10px 6px;
+                gap: 8px;
+            }
+            .accessibility-btn {
+                width: 40px;
+                height: 40px;
+            }
+            .accessibility-btn img {
+                width: 31px;
+                height: 31px;
+            }
+        }
+
+        /* --- MODAL DE AJUSTE DE FONTE --- */
+        .font-size-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-size-modal-overlay.active {
+            display: flex;
+        }
+
+        .font-size-modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 25px;
+            max-width: 350px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        .font-size-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .font-size-modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #010555;
+            margin: 0;
+        }
+
+        .font-size-modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #010555;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease;
+        }
+
+        .font-size-modal-close:hover {
+            opacity: 0.7;
+        }
+
+        .font-size-preview {
+            margin-bottom: 30px;
+        }
+
+        .font-size-preview-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #010555;
+            margin-bottom: 8px;
+        }
+
+        .font-size-preview-text {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 0;
+        }
+
+        .font-size-slider-container {
+            margin: 30px 0;
+        }
+
+        .font-size-slider-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .font-size-arrow-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #010555;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .font-size-arrow-btn:hover {
+            opacity: 0.85;
+        }
+
+        .font-size-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ccc 0%, #7FFFD4 50%, #ccc 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        /* Estilo do thumb do slider */
+        .font-size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 12px;
+            display: block;
+        }
+
+        .font-size-modal-button {
+            background: #010555;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 40px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .font-size-modal-button:hover {
+            background-color: #4a8df8;
+        }
+
+        /* --- MODAL DE AJUSTE DE FONTE --- */
+        .font-size-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-size-modal-overlay.active {
+            display: flex;
+        }
+
+        .font-size-modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 25px;
+            max-width: 350px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        .font-size-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .font-size-modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #010555;
+            margin: 0;
+        }
+
+        .font-size-modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #010555;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease;
+        }
+
+        .font-size-modal-close:hover {
+            opacity: 0.7;
+        }
+
+        .font-size-preview {
+            margin-bottom: 30px;
+        }
+
+        .font-size-preview-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #010555;
+            margin-bottom: 8px;
+        }
+
+        .font-size-preview-text {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 0;
+        }
+
+        .font-size-slider-container {
+            margin: 30px 0;
+        }
+
+        .font-size-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ccc 0%, #7FFFD4 50%, #ccc 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        /* Estilo do thumb do slider */
+        .font-size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 12px;
+            display: block;
+        }
+
+        .font-size-percentage {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #010555;
+            margin-top: 15px;
+        }
+
+        .font-size-modal-button {
+            background: #010555;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 40px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .font-size-modal-button:hover {
+            background-color: #4a8df8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="biometry-transition-overlay" id="biometryTransitionOverlay"></div>
+
+    <!-- MENU SANDUÍCHE -->
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <div class="sidebar-menu" id="sidebarMenu">
+        <div class="menu-header">
+            <div class="menu-user-info">
+                <div class="menu-user-avatar" id="userAvatar">
+                    <i class="fa-solid fa-user" id="defaultUserIcon"></i>
+                    <img id="userProfileImage" style="display: none;" alt="Perfil">
+                </div>
+                <div class="menu-user-text">
+                    <p>Seja bem-vindo</p>
+                    <h3>Gabriel Dorgan</h3>
+                </div>
+            </div>
+            <button class="menu-close-btn" onclick="closeMenu()">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+        
+        <div style="border-bottom: 1px solid #e0e0e0; margin: 0 20px;"></div>
+
+        <div class="menu-content">
+            <div class="menu-section">
+                <h4 class="menu-section-title">Atualização Cadastral</h4>
+                <div class="menu-cards-grid">
+                    <div class="menu-card">
+                        <div>
+                            <i class="fa-regular fa-clock"></i>
+                            <span>Simulador de Contribuição Plano CD</span>
+                        </div>
+                    </div>
+                    <div class="menu-card">
+                        <div>
+                            <i class="fa-regular fa-pen-to-square"></i>
+                            <span>Atualização Cadastral</span>
+                        </div>
+                    </div>
+                    <div class="menu-card">
+                        <div>
+                            <i class="fa-regular fa-clock"></i>
+                            <span>Simulador de Contribuição Plano CD</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-section">
+                <h4 class="menu-section-title">Contracheque e Extratos</h4>
+                <div class="menu-cards-grid">
+                    <div class="menu-card">
+                        <div>
+                            <i class="fa-regular fa-clock"></i>
+                            <span>Simulador de Contribuição Plano CD</span>
+                        </div>
+                    </div>
+                    <div class="menu-card">
+                        <div>
+                            <i class="fa-regular fa-pen-to-square"></i>
+                            <span>Atualização Cadastral</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-footer-section">
+            <div class="menu-footer">
+                <button class="menu-footer-btn config" onclick="openSettings()">
+                    <i class="fa-solid fa-gear"></i> Configurações
+                </button>
+                <button class="menu-footer-btn logout" onclick="logout()">
+                    <i class="fa-solid fa-sign-out-alt"></i> Sair
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header-container">
+        <div class="top-bar">
+            <div class="user-greeting">
+                <i class="fa-solid fa-bars fa-xl" onclick="openMenu()" style="cursor: pointer;"></i>
+                <div>
+                    <p>Seja bem-vindo</p>
+                    <h2>Gabriel Dorgan</h2>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div class="bell-btn" onclick="openNotifications()">
+                    <i class="fa-regular fa-bell fa-lg"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="salary-display">
+            <span class="label">CONTRACHEQUE LÍQUIDO</span>
+            <div class="salary-value"><span class="currency-symbol">R$</span> 15.350,<span class="cents">10</span></div>
+        </div>
+
+        <div class="action-group">
+            <a href="#" class="btn btn-white btn-full">
+                <span>Visualizar Completo</span>
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+        </div>
+
+        <div class="reserve-balance-box">
+            <span class="reserve-label">SALDO DE RESERVA</span>
+            <span class="reserve-value"><span class="reserve-currency">R$</span> 1.535.010,<span class="cents">00</span></span>
+        </div>
+    </div>
+
+    <!-- BARRA LATERAL DE ACESSIBILIDADE -->
+    <div class="accessibility-sidebar">
+        <!-- Botão 1 - Adicione seu PNG aqui -->
+        <button class="accessibility-btn" onclick="accessibilityAction1(event)" title="Acessibilidade 1">
+            <!-- Substitua a linha abaixo pelo seu PNG -->
+            <img src="olho.png" alt="Ícone 1">
+            <!-- OU use um ícone FontAwesome como fallback: <i class="fa-solid fa-universal-access"></i> -->
+        </button>
+        
+        <!-- Botão 2 - Adicione seu PNG aqui -->
+        <button class="accessibility-btn" onclick="accessibilityAction2(event)" title="Acessibilidade 2">
+            <!-- Substitua a linha abaixo pelo seu PNG -->
+            <img src="auditivo.png" alt="Ícone 2">
+            <!-- OU use um ícone FontAwesome como fallback: <i class="fa-solid fa-eye"></i> -->
+        </button>
+        
+        <!-- Botão 4 - Adicione seu PNG aqui -->
+        <button class="accessibility-btn" onclick="accessibilityAction4(event)" title="Acessibilidade 4">
+            <!-- Substitua a linha abaixo pelo seu PNG -->
+            <img src="ajuste_texto.png" alt="Ícone 4">
+            <!-- OU use um ícone FontAwesome como fallback: <i class="fa-solid fa-adjust"></i> -->
+        </button>
+    </div>
+
+    <!-- MODAL DE AJUSTE DE TAMANHO DE FONTE -->
+    <div class="font-size-modal-overlay" id="fontSizeModalOverlay">
+        <div class="font-size-modal">
+            <div class="font-size-modal-header">
+                <h3 class="font-size-modal-title">Ajustar tamanho de fonte</h3>
+                <button class="font-size-modal-close" onclick="closeFontSizeModal()">
+                    <span>×</span>
+                </button>
+            </div>
+
+            <div class="font-size-preview">
+                <div class="font-size-preview-title" id="previewTitle">Títulos</div>
+                <div class="font-size-preview-text" id="previewText">Textos complementares</div>
+            </div>
+
+            <div class="font-size-slider-container">
+                <div class="font-size-slider-controls">
+                    <button type="button" class="font-size-arrow-btn" id="fontSizeDecreaseBtn" onclick="changeFontSizeByStep(-5)" aria-label="Diminuir fonte">&#9664;</button>
+                    <input type="range" min="80" max="150" value="100" class="font-size-slider" id="fontSizeSlider" oninput="updateFontSizePreview()">
+                    <button type="button" class="font-size-arrow-btn" id="fontSizeIncreaseBtn" onclick="changeFontSizeByStep(5)" aria-label="Aumentar fonte">&#9654;</button>
+                </div>
+                <label class="font-size-slider-label">Arraste para o lado a bola azul</label>
+                <div class="font-size-percentage"><span id="fontSizePercentage">100</span>%</div>
+            </div>
+
+            <button class="font-size-modal-button" onclick="saveFontSize()">Salvar</button>
+        </div>
+    </div>
+
+    <div class="content-body">
+        <div class="cards-carousel" id="cardsCarousel">
+            <div class="cards-viewport" id="cardsViewport">
+                <div class="cards-grid" id="cardsTrack">
+                    <div class="card"><i class="fa-regular fa-clock card-icon"></i>Simulador de Contribuição Plano CD</div>
+                    <div class="card"><i class="fa-regular fa-pen-to-square card-icon"></i>Atualização Cadastral</div>
+                    <div class="card"><i class="fa-regular fa-clock card-icon"></i>Simulador de Contribuição Plano CD</div>
+                    <div class="card"><i class="fa-regular fa-pen-to-square card-icon"></i>Atualização Cadastral</div>
+                </div>
+            </div>
+            <div class="carousel-controls">
+                <button type="button" class="carousel-arrow carousel-arrow-left" id="cardsPrev" aria-label="Card anterior"></button>
+                <button type="button" class="carousel-arrow carousel-arrow-right" id="cardsNext" aria-label="Próximo card"></button>
+            </div>
+        </div>
+        <div class="video-slot-section">
+            <h3 class="video-slot-title">Entendendo seu contracheque</h3>
+            <div class="video-slot">
+                <div class="video-player-shell" id="videoPlayerShell">
+                    <video id="contrachequeVideo" controls playsinline preload="metadata" controlsList="nofullscreen noremoteplayback nodownload noplaybackrate" disablepictureinpicture>
+                        <source src="5%20Estrat%C3%A9gias%20para%20dominar%20suas%20Finan%C3%A7as!.mp4" type="video/mp4">
+                        Seu navegador não suporta vídeos.
+                    </video>
+                    <button type="button" class="video-volume-btn" id="videoCustomVolumeBtn" aria-label="Volume">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M14 5L9 9H5V15H9L14 19V5Z" fill="white"/>
+                            <path d="M17.5 8.5C18.75 9.75 19.5 11.35 19.5 13C19.5 14.65 18.75 16.25 17.5 17.5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <div class="video-volume-panel" id="videoVolumePanel" aria-hidden="true">
+                        <input type="range" min="0" max="100" value="100" class="video-volume-slider" id="videoVolumeSlider" aria-label="Ajustar volume">
+                    </div>
+                    <button type="button" class="video-fullscreen-btn" id="videoCustomFullscreenBtn" aria-label="Tela cheia">⛶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-wrapper">
+        <div class="nav-background" id="navBG"></div>
+        <nav class="nav-links-container">
+            <a href="#" class="nav-link" onclick="updateNav(this, 0)">
+                <img src="icon-dependentes.png" alt="" class="nav-icon-img">
+                Dependentes
+            </a>
+            <a href="#" class="nav-link active" onclick="updateNav(this, 1)">
+                <img src="icon-inicio.png" alt="" class="nav-icon-img">
+                Início
+            </a>
+            <a href="#" class="nav-link" onclick="updateNav(this, 2)">
+                <img src="icon-seguros.png" alt="" class="nav-icon-img">
+                Seguros
+            </a>
+            <a href="#" class="nav-link" onclick="updateNav(this, 3)">
+                <img src="icon-whatsapp.png" alt="" class="nav-icon-img">
+                WhatsApp
+            </a>
+        </nav>
+    </div>
+
+    <!-- Tela de Notificações Deslizante -->
+    <div class="notifications-screen" id="notificationsScreen">
+        <div class="notifications-header">
+            <div class="notifications-bell-icon">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <button class="menu-close-btn" onclick="closeNotifications()">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <div class="notifications-content">
+            <p class="notifications-subtitle">Fique atento a todas notificações não lidas, ou arraste para a esquerda para excluir as notificações.</p>
+            
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Atualize seu cadastro</h3><p class="notification-description">Atualize seu cadastro para se manter com as conformidades.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Documentos pendentes</h3><p class="notification-description">Você possui documentos para revisão no aplicativo.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Comprovante disponível</h3><p class="notification-description">Seu comprovante mensal já está disponível para consulta.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Aviso importante</h3><p class="notification-description">Atualização de política concluída com sucesso.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Atualize seu cadastro</h3><p class="notification-description">Atualize seu cadastro para se manter com as conformidades.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Documentos pendentes</h3><p class="notification-description">Você possui documentos para revisão no aplicativo.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Comprovante disponível</h3><p class="notification-description">Seu comprovante mensal já está disponível para consulta.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Aviso importante</h3><p class="notification-description">Atualização de política concluída com sucesso.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Atualize seu cadastro</h3><p class="notification-description">Atualize seu cadastro para se manter com as conformidades.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Documentos pendentes</h3><p class="notification-description">Você possui documentos para revisão no aplicativo.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Comprovante disponível</h3><p class="notification-description">Seu comprovante mensal já está disponível para consulta.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Aviso importante</h3><p class="notification-description">Atualização de política concluída com sucesso.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Atualize seu cadastro</h3><p class="notification-description">Atualize seu cadastro para se manter com as conformidades.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Documentos pendentes</h3><p class="notification-description">Você possui documentos para revisão no aplicativo.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Comprovante disponível</h3><p class="notification-description">Seu comprovante mensal já está disponível para consulta.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Aviso importante</h3><p class="notification-description">Atualização de política concluída com sucesso.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Atualize seu cadastro</h3><p class="notification-description">Atualize seu cadastro para se manter com as conformidades.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Documentos pendentes</h3><p class="notification-description">Você possui documentos para revisão no aplicativo.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Comprovante disponível</h3><p class="notification-description">Seu comprovante mensal já está disponível para consulta.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+            <div class="notification-item"><div class="notification-text"><h3 class="notification-title">Aviso importante</h3><p class="notification-description">Atualização de política concluída com sucesso.</p></div><button class="notification-close" onclick="removeNotification(this)"><i class="fa-solid fa-times"></i></button></div>
+        </div>
+
+        <div class="notifications-footer">
+            <button class="notifications-btn btn-clear-all" onclick="clearAllNotifications()">Limpar todas notificações</button>
+        </div>
+    </div>
+
+    <!-- Tela de Configurações Deslizante -->
+    <div class="settings-screen" id="settingsScreen">
+        <!-- Cabeçalho com perfil -->
+        <div class="menu-header" style="border-bottom: 1px solid #e0e0e0;">
+            <div class="menu-user-info">
+                <div class="menu-user-avatar" id="userAvatarSettings">
+                    <i class="fa-solid fa-user" id="defaultUserIconSettings"></i>
+                    <img id="userProfileImageSettings" style="display: none;" alt="Perfil">
+                </div>
+                <div class="menu-user-text">
+                    <p>Seja bem-vindo</p>
+                    <h3 id="userNameSettings">Gabriel Dorgan</h3>
+                </div>
+            </div>
+            <button class="menu-close-btn" onclick="closeSettings()">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <div class="settings-main-content">
+            <div class="settings-header">
+                <h1 class="settings-title">Configurações</h1>
+            </div>
+
+            <div class="settings-biometry-section">
+                <div class="settings-biometry-avatar" id="settingsBiometryAvatar">
+                    <i class="fa-solid fa-user" id="settingsBiometryFallbackIcon"></i>
+                    <img id="settingsBiometryImage" style="display: none;" alt="Biometria facial">
+                </div>
+                <button class="settings-biometry-change-btn" onclick="changeFacialBiometry()">Alterar biometria</button>
+            </div>
+
+            <!-- Notificações -->
+            <div class="settings-section">
+                <h2 class="settings-section-title">Notificações</h2>
+                
+                <div class="settings-item">
+                    <input type="checkbox" id="receberNotificacoes" class="checkbox-custom" checked>
+                    <label for="receberNotificacoes" class="settings-label">Receber notificações</label>
+                </div>
+
+                <div class="settings-item">
+                    <input type="checkbox" id="sonsVibracoes" class="checkbox-custom">
+                    <label for="sonsVibracoes" class="settings-label">Sons e vibrações das notificações</label>
+                </div>
+            </div>
+
+            <!-- Segurança e Privacidade -->
+            <div class="settings-section">
+                <h2 class="settings-section-title">Segurança e Privacidade</h2>
+
+                <div class="settings-item">
+                    <input type="checkbox" id="biometriaFacial" class="checkbox-custom" checked>
+                    <label for="biometriaFacial" class="settings-label">Entrar com biometria facial</label>
+                </div>
+
+                <div class="settings-item">
+                    <input type="checkbox" id="entrarVoz" class="checkbox-custom">
+                    <label for="entrarVoz" class="settings-label">Entrar com voz</label>
+                </div>
+                
+                <div class="settings-disclaimer">
+                    Lembre-se que somente uma das opções poderá ser utilizada, assim facilitando seu acesso.
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Azul - Suporte -->
+        <div class="settings-sidebar">
+            <div class="settings-sidebar-content">
+                <div class="support-info">
+                    <h2 class="support-title">Suporte</h2>
+                    
+                    <p class="support-contact">
+                        Falar com suporte: 
+                        <span class="support-phone">51 3210-9975</span>
+                    </p>
+                </div>
+
+                <div class="support-actions">
+                    <button class="btn-feedback" onclick="enviarFeedback()">Enviar feedback</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content">
+            <h2 class="modal-title">Deseja mesmo alterar a forma que você acessa o app?</h2>
+            <p class="modal-subtitle">Lembrando que mesmo alterando, os dados anteriores continuarão salvos.</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-no" onclick="closeConfirmModal(false)">NÃO</button>
+                <button class="modal-btn modal-btn-yes" onclick="closeConfirmModal(true)">SIM</button>
+            </div>
+        </div>
+    </div>
+
+    <svg class="svg-defs">
+        <defs>
+            <clipPath id="gooey-up" clipPathUnits="objectBoundingBox">
+                <path id="curvePath" d="M0,1 L0,0.45 H0.35 C0.38,0.45 0.45,0.01 0.5,0.01 C0.55,0.01 0.62,0.45 0.65,0.45 H1 L1,1 Z"></path>
+            </clipPath>
+        </defs>
+    </svg>
+
+    <script>
+        function getSavedBiometryImage() {
+            const savedCpf = localStorage.getItem('saved_cpf');
+            if (!savedCpf) return null;
+
+            const cleanCpf = savedCpf.replace(/\D/g, '');
+            return localStorage.getItem('biometry_image_' + cleanCpf);
+        }
+
+        function renderBiometryImageTargets(imageSource) {
+            const targets = [
+                { imageId: 'userProfileImage', iconId: 'defaultUserIcon' },
+                { imageId: 'userProfileImageSettings', iconId: 'defaultUserIconSettings' },
+                { imageId: 'settingsBiometryImage', iconId: 'settingsBiometryFallbackIcon' }
+            ];
+
+            targets.forEach(({ imageId, iconId }) => {
+                const imageElement = document.getElementById(imageId);
+                const iconElement = document.getElementById(iconId);
+                if (!imageElement || !iconElement) return;
+
+                if (imageSource) {
+                    imageElement.src = imageSource;
+                    imageElement.style.display = 'block';
+                    iconElement.style.display = 'none';
+                } else {
+                    imageElement.removeAttribute('src');
+                    imageElement.style.display = 'none';
+                    iconElement.style.display = 'block';
+                }
+            });
+        }
+
+        function loadBiometryImagesFromStorage() {
+            const biometryImage = getSavedBiometryImage();
+            renderBiometryImageTargets(biometryImage);
+        }
+
+        // Carregar foto de perfil da biometria
+        window.addEventListener('DOMContentLoaded', function() {
+            loadBiometryImagesFromStorage();
+        });
+
+        // --- FUNÇÕES DO MENU SANDUÍCHE ---
+        function openMenu() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const overlay = document.getElementById('menuOverlay');
+            sidebar.classList.add('active');
+            overlay.classList.add('active');
+            overlay.onclick = closeMenu;
+            // Desabilitar scroll do body
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMenu() {
+            // Aplicar animação de saída aos elementos (mesma lógica das configurações)
+            const sidebar = document.getElementById('sidebarMenu');
+            const overlay = document.getElementById('menuOverlay');
+            const menuHeader = document.querySelector('.sidebar-menu .menu-header');
+            const menuSections = document.querySelectorAll('.sidebar-menu .menu-section');
+            const menuCards = document.querySelectorAll('.sidebar-menu .menu-card');
+            
+            // Remover animação de entrada e adicionar de saída
+            let delay = 0;
+            const delayIncrement = 80; // Mesmo tempo das configurações
+            
+            // Animar em ordem reversa
+            const allElements = [];
+            if (menuHeader) allElements.push(menuHeader);
+            allElements.push(...menuSections);
+            allElements.push(...menuCards);
+            
+            allElements.reverse().forEach((element) => {
+                if (element) {
+                    setTimeout(() => {
+                        element.classList.add('animate-out');
+                    }, delay);
+                    delay += delayIncrement;
+                }
+            });
+            
+            // Fechar a tela após todas as animações
+            setTimeout(() => {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = 'auto';
+                
+                // Resetar animações após fechar
+                setTimeout(() => {
+                    allElements.forEach(element => {
+                        if (element) {
+                            element.classList.remove('animate-out');
+                        }
+                    });
+                }, 500);
+            }, delay + 100);
+        }
+
+        // --- FUNÇÕES DE NOTIFICAÇÕES ---
+        function openNotifications() {
+            if ('speechSynthesis' in window) {
+                speak('Notificações');
+            }
+
+            const notificationsScreen = document.getElementById('notificationsScreen');
+            notificationsScreen.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            initializeNotificationSwipe();
+            
+            // Animação fade-in dos elementos
+            setTimeout(() => {
+                const notificationItems = document.querySelectorAll('.notification-item');
+                
+                let delay = 0;
+                const delayIncrement = 100;
+                
+                notificationItems.forEach((item) => {
+                    setTimeout(() => {
+                        item.classList.add('animate');
+                    }, delay);
+                    delay += delayIncrement;
+                });
+            }, 100);
+        }
+
+        function closeNotifications() {
+            // Aplicar animação de saída aos elementos
+            const notificationItems = document.querySelectorAll('.notification-item');
+            
+            let delay = 0;
+            const delayIncrement = 80;
+            
+            // Animar em ordem reversa
+            const itemsArray = Array.from(notificationItems);
+            itemsArray.reverse().forEach((element) => {
+                setTimeout(() => {
+                    element.classList.remove('animate');
+                    element.classList.add('animate-out');
+                }, delay);
+                delay += delayIncrement;
+            });
+            
+            // Fechar a tela após todas as animações
+            setTimeout(() => {
+                const notificationsScreen = document.getElementById('notificationsScreen');
+                notificationsScreen.classList.remove('active');
+                document.body.style.overflow = 'auto';
+                
+                // Resetar animações após fechar
+                setTimeout(() => {
+                    notificationItems.forEach(item => {
+                        item.classList.remove('animate-out');
+                    });
+                }, 400);
+            }, delay + 100);
+        }
+
+        function updateBellIndicator() {
+            const notificationItems = document.querySelectorAll('.notification-item');
+            const bellIndicator = document.querySelector('.bell-btn::after');
+            
+            if (notificationItems.length === 0) {
+                // Esconder a bolinha
+                const style = document.createElement('style');
+                style.id = 'bell-indicator-style';
+                style.textContent = '.bell-btn::after { display: none !important; }';
+                document.head.appendChild(style);
+            } else {
+                // Mostrar a bolinha
+                const existingStyle = document.getElementById('bell-indicator-style');
+                if (existingStyle) {
+                    existingStyle.remove();
+                }
+            }
+        }
+
+        function removeNotificationItem(notificationItem, direction = 'left') {
+            if (!notificationItem || notificationItem.dataset.removing === 'true') return;
+
+            notificationItem.dataset.removing = 'true';
+            const translateValue = direction === 'left' ? '-120%' : '120%';
+            const currentHeight = notificationItem.offsetHeight;
+
+            notificationItem.style.transition = 'transform 0.35s ease, opacity 0.35s ease, margin 0.35s ease, max-height 0.35s ease, padding 0.35s ease';
+            notificationItem.style.transform = `translateX(${translateValue})`;
+            notificationItem.style.opacity = '0';
+            notificationItem.style.maxHeight = `${currentHeight}px`;
+
+            requestAnimationFrame(() => {
+                notificationItem.style.marginBottom = '0';
+                notificationItem.style.paddingTop = '0';
+                notificationItem.style.paddingBottom = '0';
+                notificationItem.style.maxHeight = '0';
+            });
+
+            setTimeout(() => {
+                notificationItem.remove();
+                updateBellIndicator();
+            }, 360);
+        }
+
+        function setupNotificationSwipe(notificationItem) {
+            if (!notificationItem || notificationItem.dataset.swipeReady === 'true') return;
+
+            const SWIPE_THRESHOLD = 90;
+            const SWIPE_LIMIT = 160;
+
+            let startX = 0;
+            let startY = 0;
+            let currentX = 0;
+            let isPointerDown = false;
+            let isHorizontalSwipe = false;
+            let directionLocked = false;
+
+            function handlePointerDown(event) {
+                if (event.button !== undefined && event.button !== 0) return;
+                if (event.target.closest('.notification-close')) return;
+                if (notificationItem.dataset.removing === 'true') return;
+
+                isPointerDown = true;
+                isHorizontalSwipe = false;
+                directionLocked = false;
+                currentX = 0;
+                startX = event.clientX;
+                startY = event.clientY;
+                notificationItem.style.transition = 'none';
+            }
+
+            function handlePointerMove(event) {
+                if (!isPointerDown) return;
+
+                const deltaX = event.clientX - startX;
+                const deltaY = event.clientY - startY;
+
+                if (!directionLocked) {
+                    if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+                    directionLocked = true;
+                    isHorizontalSwipe = Math.abs(deltaX) > Math.abs(deltaY);
+                }
+
+                if (!isHorizontalSwipe) return;
+
+                if (deltaX < 0) {
+                    currentX = Math.max(deltaX, -SWIPE_LIMIT);
+                    notificationItem.style.transform = `translateX(${currentX}px)`;
+                    notificationItem.style.opacity = `${Math.max(0.45, 1 + currentX / 220)}`;
+                    if (event.cancelable) event.preventDefault();
+                } else {
+                    currentX = 0;
+                    notificationItem.style.transform = 'translateX(0px)';
+                    notificationItem.style.opacity = '1';
+                }
+            }
+
+            function finishSwipe() {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+
+                notificationItem.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+
+                if (isHorizontalSwipe && Math.abs(currentX) >= SWIPE_THRESHOLD) {
+                    removeNotificationItem(notificationItem, 'left');
+                    return;
+                }
+
+                notificationItem.style.transform = 'translateX(0px)';
+                notificationItem.style.opacity = '1';
+            }
+
+            notificationItem.addEventListener('pointerdown', handlePointerDown);
+            notificationItem.addEventListener('pointermove', handlePointerMove);
+            notificationItem.addEventListener('pointerup', finishSwipe);
+            notificationItem.addEventListener('pointercancel', finishSwipe);
+            notificationItem.addEventListener('pointerleave', finishSwipe);
+            notificationItem.dataset.swipeReady = 'true';
+        }
+
+        function initializeNotificationSwipe() {
+            const notificationItems = document.querySelectorAll('.notification-item');
+            notificationItems.forEach(setupNotificationSwipe);
+        }
+
+        function removeNotification(button) {
+            const notificationItem = button.closest('.notification-item');
+            removeNotificationItem(notificationItem, 'left');
+        }
+
+        function clearAllNotifications() {
+            const notificationItems = document.querySelectorAll('.notification-item');
+            notificationItems.forEach((item, index) => {
+                setTimeout(() => {
+                    removeNotificationItem(item, 'left');
+                }, index * 100);
+            });
+        }
+
+        function openSettings() {
+            // Não fecha o menu - ele fica atrás da tela de configurações
+            // Mostra a tela de configurações com animação
+            const settingsScreen = document.getElementById('settingsScreen');
+            settingsScreen.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Animação fade-in dos elementos
+            setTimeout(() => {
+                // Animar título principal
+                const title = document.querySelector('.settings-title');
+                if (title) {
+                    title.classList.add('animate');
+                }
+                
+                // Animar títulos das seções e itens com delay escalonado
+                const sectionTitles = document.querySelectorAll('.settings-section-title');
+                const settingsItems = document.querySelectorAll('.settings-item');
+                
+                let delay = 0;
+                const delayIncrement = 100; // 100ms entre cada item
+                
+                sectionTitles.forEach((sectionTitle, index) => {
+                    setTimeout(() => {
+                        sectionTitle.classList.add('animate');
+                    }, delay);
+                    delay += delayIncrement;
+                    
+                    // Animar itens da seção
+                    const section = sectionTitle.closest('.settings-section');
+                    const items = section.querySelectorAll('.settings-item');
+                    items.forEach((item) => {
+                        setTimeout(() => {
+                            item.classList.add('animate');
+                        }, delay);
+                        delay += delayIncrement;
+                    });
+                });
+            }, 100);
+        }
+
+        function closeSettings() {
+            // Aplicar animação de saída aos elementos
+            const title = document.querySelector('.settings-title');
+            const sectionTitles = document.querySelectorAll('.settings-section-title');
+            const settingsItems = document.querySelectorAll('.settings-item');
+            
+            // Remover animação de entrada e adicionar de saída
+            let delay = 0;
+            const delayIncrement = 80; // 80ms entre cada item na saída
+            
+            // Animar itens em ordem reversa (de baixo para cima)
+            const allElements = [title, ...sectionTitles, ...settingsItems];
+            allElements.reverse().forEach((element) => {
+                if (element) {
+                    setTimeout(() => {
+                        element.classList.remove('animate');
+                        element.classList.add('animate-out');
+                    }, delay);
+                    delay += delayIncrement;
+                }
+            });
+            
+            // Fechar a tela após todas as animações
+            setTimeout(() => {
+                const settingsScreen = document.getElementById('settingsScreen');
+                settingsScreen.classList.remove('active');
+                document.body.style.overflow = 'auto';
+                
+                // Resetar animações após fechar
+                setTimeout(() => {
+                    allElements.forEach(element => {
+                        if (element) {
+                            element.classList.remove('animate-out');
+                        }
+                    });
+                }, 400);
+            }, delay + 100);
+        }
+
+        function enviarFeedback() {
+            alert('Funcionalidade de enviar feedback em desenvolvimento');
+        }
+
+        function changeFacialBiometry() {
+            const overlay = document.getElementById('biometryTransitionOverlay');
+            if (overlay) {
+                overlay.classList.add('active');
+                setTimeout(() => {
+                    window.location.href = 'index.html?cadastroBiometria=facial';
+                }, 430);
+                return;
+            }
+
+            window.location.href = 'index.html?cadastroBiometria=facial';
+        }
+
+        // Variáveis globais para controle da modal
+        let modalCallback = null;
+        let modalCheckboxRef = null;
+
+        // Funções da modal de confirmação
+        function openConfirmModal(callback, checkboxRef) {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('active');
+            modalCallback = callback;
+            modalCheckboxRef = checkboxRef;
+        }
+
+        function closeConfirmModal(confirmed) {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('active');
+            
+            if (modalCallback) {
+                modalCallback(confirmed);
+                modalCallback = null;
+                modalCheckboxRef = null;
+            }
+        }
+
+        function getCheckboxVoiceLabel(checkbox) {
+            if (!checkbox) return '';
+
+            const label = document.querySelector(`label[for="${checkbox.id}"]`);
+            return label ? label.textContent.trim() : checkbox.id;
+        }
+
+        function announceCheckboxState(checkbox, checkedOverride, uncheckedOverride) {
+            if (!checkbox || !voiceGuideActive) return;
+
+            const baseLabel = getCheckboxVoiceLabel(checkbox);
+            const checkedText = checkedOverride || `${baseLabel} ativado`;
+            const uncheckedText = uncheckedOverride || `${baseLabel} desativado`;
+
+            speak(checkbox.checked ? checkedText : uncheckedText);
+        }
+
+        // Inicializar checkboxes de autenticação e detectar método de login
+        window.addEventListener('DOMContentLoaded', function() {
+            const savedCpf = localStorage.getItem('saved_cpf');
+            if (savedCpf) {
+                const cleanCpf = savedCpf.replace(/\D/g, '');
+                
+                // Checkboxes de biometria
+                const biometriaFacialCheck = document.getElementById('biometriaFacial');
+                const entrarVozCheck = document.getElementById('entrarVoz');
+                
+                // Verificar qual método de autenticação está registrado
+                const hasFaceDescriptor = localStorage.getItem('face_descriptor_' + cleanCpf);
+                const hasVoiceReg = localStorage.getItem('voice_reg_' + cleanCpf);
+                
+                // Verificar qual método foi usado no último login
+                const lastAuthMethod = localStorage.getItem('last_auth_method');
+                
+                // Marcar apenas o método que está registrado (todos habilitados para poder trocar)
+                if (biometriaFacialCheck) {
+                    biometriaFacialCheck.checked = !!hasFaceDescriptor;
+                }
+                if (entrarVozCheck) {
+                    entrarVozCheck.checked = !!hasVoiceReg;
+                }
+                
+                // Event listeners para os checkboxes de biometria
+                if (biometriaFacialCheck) {
+                    biometriaFacialCheck.addEventListener('change', function() {
+                        if (this.checked) {
+                            const checkbox = this;
+                            // Abrir modal de confirmação
+                            openConfirmModal((confirmed) => {
+                                if (confirmed) {
+                                    // Desmarcar outros métodos
+                                    if (entrarVozCheck) entrarVozCheck.checked = false;
+                                    announceCheckboxState(checkbox);
+                                    
+                                    // Redirecionar para o INDEX.html para cadastrar biometria facial
+                                    window.location.href = 'index.html?cadastroBiometria=facial';
+                                } else {
+                                    // Cancelou, volta ao estado anterior
+                                    checkbox.checked = false;
+                                    announceCheckboxState(checkbox);
+                                }
+                            }, this);
+                        } else {
+                            // Se desmarcar, remover biometria do localStorage
+                            const checkbox = this;
+                            openConfirmModal((confirmed) => {
+                                if (confirmed) {
+                                    localStorage.removeItem('face_descriptor_' + cleanCpf);
+                                    localStorage.removeItem('face_reg_' + cleanCpf);
+                                    localStorage.removeItem('biometry_image_' + cleanCpf);
+                                    announceCheckboxState(checkbox);
+                                } else {
+                                    checkbox.checked = true; // Manter marcado se cancelar
+                                    announceCheckboxState(checkbox);
+                                }
+                            }, this);
+                        }
+                    });
+                }
+                
+                if (entrarVozCheck) {
+                    entrarVozCheck.addEventListener('change', function() {
+                        if (this.checked) {
+                            const checkbox = this;
+                            // Abrir modal de confirmação
+                            openConfirmModal((confirmed) => {
+                                if (confirmed) {
+                                    // Desmarcar outros métodos
+                                    if (biometriaFacialCheck) biometriaFacialCheck.checked = false;
+                                    announceCheckboxState(checkbox);
+                                    
+                                    // Redirecionar para o INDEX.html para cadastrar voz
+                                    window.location.href = 'index.html?cadastroBiometria=voz';
+                                } else {
+                                    // Cancelou, volta ao estado anterior
+                                    checkbox.checked = false;
+                                    announceCheckboxState(checkbox);
+                                }
+                            }, this);
+                        } else {
+                            const checkbox = this;
+                            // Se desmarcar, remover voz do localStorage
+                            openConfirmModal((confirmed) => {
+                                if (confirmed) {
+                                    localStorage.removeItem('voice_reg_' + cleanCpf);
+                                    localStorage.removeItem('voice_phrase_' + cleanCpf);
+                                    announceCheckboxState(checkbox);
+                                } else {
+                                    checkbox.checked = true; // Manter marcado se cancelar
+                                    announceCheckboxState(checkbox);
+                                }
+                            }, this);
+                        }
+                    });
+                }
+            }
+            
+            // Outros checkboxes (notificações, etc)
+            const otherCheckboxes = document.querySelectorAll('.checkbox-custom:not(#biometriaFacial):not(#entrarVoz)');
+            otherCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    localStorage.setItem('config_' + this.id, this.checked);
+
+                    if (this.id === 'receberNotificacoes') {
+                        announceCheckboxState(this, 'Rebeber Notificações ativado', 'Receber notificações desativado');
+                        return;
+                    }
+
+                    announceCheckboxState(this);
+                });
+
+                // Carregar estado salvo
+                const savedState = localStorage.getItem('config_' + checkbox.id);
+                if (savedState !== null) {
+                    checkbox.checked = savedState === 'true';
+                }
+            });
+        });
+
+        function logout() {
+            // Se "Lembrar-me" estava ativado, mantém o CPF e a flag no localStorage
+            // Caso contrário, limpa tudo
+            const shouldRemember = localStorage.getItem('remember_me');
+            if (shouldRemember !== 'true') {
+                localStorage.removeItem('saved_cpf');
+            }
+            // Redirecionar para a página de login
+            window.location.href = 'index.html';
+        }
+
+        const curvePath = document.getElementById('curvePath');
+        const links = document.querySelectorAll('.nav-link');
+
+        function getPath(index) {
+            const total = links.length;
+            const step = 1 / total;
+            const center = (step * index) + (step / 2);
+            
+            const m = 0.18; 
+            const topY = 0.02; 
+            const baseLineY = 0.25; 
+            
+            const p1 = center - m;
+            const p2 = center;
+            const p3 = center + m;
+
+            return `M0,1 L0,${baseLineY} H${p1.toFixed(3)} 
+                    C${(p1 + 0.08).toFixed(3)},${baseLineY} ${(p2 - 0.08).toFixed(3)},${topY} ${p2.toFixed(3)},${topY} 
+                    C${(p2 + 0.08).toFixed(3)},${topY} ${(p3 - 0.08).toFixed(3)},${baseLineY} ${p3.toFixed(3)},${baseLineY} 
+                    H1 L1,1 Z`;
+        }
+
+        function updateNav(el, index) {
+            links.forEach(link => link.classList.remove('active'));
+            el.classList.add('active');
+            const targetPath = getPath(index);
+            const currentPath = curvePath.getAttribute('d');
+            if (!currentPath) {
+                curvePath.setAttribute('d', targetPath);
+                return;
+            }
+            const animate = document.createElementNS("http://www.w3.org/2000/svg", "animate");
+            animate.setAttribute("attributeName", "d");
+            animate.setAttribute("dur", "0.4s");
+            animate.setAttribute("values", currentPath + ";" + targetPath);
+            animate.setAttribute("fill", "freeze");
+            animate.setAttribute("calcMode", "spline");
+            animate.setAttribute("keySplines", "0.4 0 0.2 1");
+            curvePath.innerHTML = "";
+            curvePath.appendChild(animate);
+            animate.beginElement();
+            setTimeout(() => { curvePath.setAttribute('d', targetPath); }, 400);
+        }
+
+        // FUNÇÃO PARA CARREGAR A IMAGEM DA BIOMETRIA NO AVATAR
+        function loadBiometryImage() {
+            loadBiometryImagesFromStorage();
+        }
+
+        // Carrega a imagem quando o DOM estiver pronto
+        window.addEventListener('DOMContentLoaded', () => {
+            loadBiometryImage();
+            
+            const activeLink = document.querySelector('.nav-link.active');
+            const linksArray = Array.from(links);
+            const index = linksArray.indexOf(activeLink);
+            curvePath.setAttribute('d', getPath(index));
+
+            initializeVoiceGuideState();
+            
+            // Verifica se deve abrir o menu (quando volta da página de configurações)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('openSettings') === 'true') {
+                setTimeout(() => {
+                    openMenu();
+                    setTimeout(() => {
+                        openSettings();
+                        window.history.replaceState({}, document.title, 'interno.html');
+                    }, 120);
+                }, 100);
+                return;
+            }
+
+            if (urlParams.get('openMenu') === 'true') {
+                // Aguarda um pequeno delay para garantir que tudo foi carregado
+                setTimeout(() => {
+                    openMenu();
+                    // Remove o parâmetro da URL sem recarregar a página
+                    window.history.replaceState({}, document.title, 'interno.html');
+                }, 100);
+            }
+        });
+
+        // ===== FUNÇÕES DE ACESSIBILIDADE =====
+        // Adicione suas próprias funcionalidades aqui
+        
+        function toggleAccessibilityButton(event) {
+            const button = event.currentTarget;
+            button.classList.toggle('active');
+        }
+        
+        function accessibilityAction1(event) {
+            toggleAccessibilityButton(event);
+            toggleVoiceGuide();
+            // TODO: Implemente a funcionalidade do botão 1
+            console.log('Botão de Acessibilidade 1 clicado');
+            // Exemplo: aumentar contraste, ativar modo alto contraste, etc.
+        }
+
+        function accessibilityAction2(event) {
+            toggleAccessibilityButton(event);
+            // TODO: Implemente a funcionalidade do botão 2
+            console.log('Botão de Acessibilidade 2 clicado');
+            // Exemplo: modo escuro, ajuste de cores, etc.
+        }
+
+        function accessibilityAction4(event) {
+            toggleAccessibilityButton(event);
+            openFontSizeModal();
+        }
+
+        // ===== FUNÇÕES DE GUIA POR VOZ =====
+        const VOICE_GUIDE_STORAGE_KEY = 'voiceGuideEnabled';
+        let voiceGuideActive = false;
+
+        function getVoiceGuideButton() {
+            return document.querySelector('.accessibility-btn[onclick*="accessibilityAction1"]');
+        }
+
+        function setVoiceGuideButtonState() {
+            const guideButton = getVoiceGuideButton();
+            if (!guideButton) return;
+            guideButton.classList.toggle('active', voiceGuideActive);
+        }
+
+        function saveVoiceGuideState() {
+            localStorage.setItem(VOICE_GUIDE_STORAGE_KEY, voiceGuideActive ? 'true' : 'false');
+        }
+
+        function initializeVoiceGuideState() {
+            const savedState = localStorage.getItem(VOICE_GUIDE_STORAGE_KEY) === 'true';
+            voiceGuideActive = savedState;
+            enableVoiceGuide();
+            setVoiceGuideButtonState();
+        }
+
+        function bindVoiceGuideAnnouncement(element, getText) {
+            if (!element || element.dataset.voiceGuideBound === 'true') return;
+
+            const announce = () => {
+                if (!voiceGuideActive) return;
+                const text = typeof getText === 'function' ? getText(element) : getText;
+                const normalizedText = (text || '').replace(/\s+/g, ' ').trim();
+                if (normalizedText) speak(normalizedText);
+            };
+
+            element.addEventListener('mouseenter', announce);
+            element.addEventListener('focus', announce);
+            element.dataset.voiceGuideBound = 'true';
+        }
+
+        function toggleVoiceGuide(forceState = null, options = { announce: true }) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !voiceGuideActive;
+            voiceGuideActive = nextState;
+            saveVoiceGuideState();
+            setVoiceGuideButtonState();
+
+            if (voiceGuideActive) {
+                enableVoiceGuide();
+                if (options.announce) speak('Guia por voz ativado');
+            } else {
+                disableVoiceGuide();
+                if (options.announce) speak('Guia por voz desativado');
+            }
+        }
+
+        function enableVoiceGuide() {
+            // Adicionar listeners aos elementos principais
+            
+            // Contracheque
+            const contrachequeBtn = document.querySelector('.btn-white');
+            if (contrachequeBtn) {
+                contrachequeBtn.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) speak('Visualizar Contracheque Completo');
+                });
+            }
+
+            // Cards
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) speak(card.textContent);
+                });
+            });
+
+            // Serviços
+            const services = document.querySelectorAll('.service-item');
+            services.forEach(service => {
+                service.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) {
+                        const text = service.textContent.replace(/[\n\r]/g, '').trim();
+                        speak(text);
+                    }
+                });
+            });
+
+            // Menu (ícone de hambúrguer)
+            const menuIcon = document.querySelector('.fa-bars');
+            if (menuIcon && menuIcon.parentElement) {
+                menuIcon.parentElement.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) speak('Menu');
+                });
+            }
+
+            // Sino (notificações)
+            const bellBtn = document.querySelector('.bell-btn');
+            if (bellBtn) {
+                bellBtn.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) speak('Notificações');
+                });
+            }
+
+            // Links de navegação
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive) {
+                        const text = link.textContent.trim();
+                        speak(text);
+                    }
+                });
+            });
+
+            // Botões de acessibilidade
+            const accessibilityBtns = document.querySelectorAll('.accessibility-btn');
+            accessibilityBtns.forEach((btn, index) => {
+                const titles = ['Contraste', 'Som', 'Tamanho de Fonte'];
+                btn.addEventListener('mouseenter', () => {
+                    if (voiceGuideActive && titles[index]) speak(titles[index]);
+                });
+            });
+
+            // Itens do menu lateral
+            const menuSectionTitles = document.querySelectorAll('.sidebar-menu .menu-section-title');
+            menuSectionTitles.forEach(title => {
+                bindVoiceGuideAnnouncement(title, (el) => el.textContent);
+            });
+
+            const menuCards = document.querySelectorAll('.sidebar-menu .menu-card');
+            menuCards.forEach(card => {
+                bindVoiceGuideAnnouncement(card, (el) => {
+                    const label = el.querySelector('span');
+                    return label ? label.textContent : el.textContent;
+                });
+            });
+
+            const menuFooterButtons = document.querySelectorAll('.sidebar-menu .menu-footer-btn');
+            menuFooterButtons.forEach(button => {
+                bindVoiceGuideAnnouncement(button, (el) => el.textContent);
+            });
+
+            const menuCloseButtons = document.querySelectorAll('.menu-close-btn');
+            menuCloseButtons.forEach(button => {
+                bindVoiceGuideAnnouncement(button, 'Fechar');
+            });
+
+            // Tópicos da tela de configurações
+            const settingsTitle = document.querySelectorAll('#settingsScreen .settings-title');
+            settingsTitle.forEach(title => {
+                bindVoiceGuideAnnouncement(title, (el) => el.textContent);
+            });
+
+            const settingsSectionTitles = document.querySelectorAll('#settingsScreen .settings-section-title');
+            settingsSectionTitles.forEach(title => {
+                bindVoiceGuideAnnouncement(title, (el) => el.textContent);
+            });
+
+            const settingsItems = document.querySelectorAll('#settingsScreen .settings-item');
+            settingsItems.forEach(item => {
+                bindVoiceGuideAnnouncement(item, (el) => {
+                    const label = el.querySelector('.settings-label');
+                    return label ? label.textContent : el.textContent;
+                });
+            });
+
+            const settingsDisclaimer = document.querySelectorAll('#settingsScreen .settings-disclaimer');
+            settingsDisclaimer.forEach(disclaimer => {
+                bindVoiceGuideAnnouncement(disclaimer, (el) => el.textContent);
+            });
+
+            const settingsSupportPhone = document.querySelectorAll('#settingsScreen .support-phone');
+            settingsSupportPhone.forEach(phone => {
+                bindVoiceGuideAnnouncement(phone, (el) => `Falar com suporte: ${el.textContent}`);
+            });
+        }
+
+        function disableVoiceGuide() {
+            // Remover listeners (recarregar página ou usar event delegation)
+            voiceGuideActive = false;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        let cachedPtBrVoice = null;
+
+        function getPreferredPtBrVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return null;
+
+            const preferredVoiceNameHints = [
+                'Microsoft Francisca',
+                'Google português do Brasil',
+                'Google português brasileiro',
+                'Luciana',
+                'pt-BR'
+            ];
+
+            for (const hint of preferredVoiceNameHints) {
+                const exact = voices.find(v => (v.lang || '').toLowerCase().startsWith('pt-br') && (v.name || '').toLowerCase().includes(hint.toLowerCase()));
+                if (exact) return exact;
+            }
+
+            const anyPtBr = voices.find(v => (v.lang || '').toLowerCase().startsWith('pt-br'));
+            if (anyPtBr) return anyPtBr;
+
+            return voices.find(v => (v.lang || '').toLowerCase().startsWith('pt')) || voices[0];
+        }
+
+        function normalizeTextForSpeech(text) {
+            return String(text || '')
+                .replace(/\s+/g, ' ')
+                .replace(/[|]/g, ', ')
+                .replace(/[&]/g, ' e ')
+                .replace(/\//g, ' barra ')
+                .trim();
+        }
+
+        function splitTextForSpeech(text, maxLen = 140) {
+            const parts = text
+                .split(/(?<=[\.,;:!?])\s+/)
+                .map(part => part.trim())
+                .filter(Boolean);
+
+            const chunks = [];
+            let current = '';
+
+            parts.forEach(part => {
+                if ((current + ' ' + part).trim().length <= maxLen) {
+                    current = (current ? `${current} ${part}` : part).trim();
+                } else {
+                    if (current) chunks.push(current);
+                    if (part.length <= maxLen) {
+                        current = part;
+                    } else {
+                        const words = part.split(' ');
+                        let chunk = '';
+                        words.forEach(word => {
+                            if ((chunk + ' ' + word).trim().length <= maxLen) {
+                                chunk = (chunk ? `${chunk} ${word}` : word).trim();
+                            } else {
+                                if (chunk) chunks.push(chunk);
+                                chunk = word;
+                            }
+                        });
+                        current = chunk;
+                    }
+                }
+            });
+
+            if (current) chunks.push(current);
+            return chunks;
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+
+            if (!cachedPtBrVoice) {
+                cachedPtBrVoice = getPreferredPtBrVoice();
+            }
+
+            const normalizedText = normalizeTextForSpeech(text);
+            if (!normalizedText) return;
+
+            const chunks = splitTextForSpeech(normalizedText);
+
+            window.speechSynthesis.cancel();
+
+            chunks.forEach(chunk => {
+                const utterance = new SpeechSynthesisUtterance(chunk);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.96;
+                utterance.pitch = 1.02;
+                utterance.volume = 1.0;
+                if (cachedPtBrVoice) utterance.voice = cachedPtBrVoice;
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                cachedPtBrVoice = getPreferredPtBrVoice();
+            };
+        }
+
+        let cardsCarouselIndex = 0;
+
+        function initCardsCarousel() {
+            const carousel = document.getElementById('cardsCarousel');
+            const viewport = document.getElementById('cardsViewport');
+            const track = document.getElementById('cardsTrack');
+            const prevBtn = document.getElementById('cardsPrev');
+            const nextBtn = document.getElementById('cardsNext');
+            const swipeThreshold = 40;
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchCurrentX = 0;
+            let isTouching = false;
+            let isHorizontalSwipe = false;
+
+            if (!carousel || !viewport || !track || !prevBtn || !nextBtn) return;
+
+            const cards = Array.from(track.querySelectorAll('.card'));
+            if (!cards.length) return;
+
+            function updateCarouselPosition() {
+                const gap = 15;
+                const cardWidth = cards[0].offsetWidth;
+                const cardStep = cardWidth + gap;
+                const visibleCards = Math.max(1, Math.round((viewport.offsetWidth + gap) / cardStep));
+                const maxIndex = Math.max(0, cards.length - visibleCards);
+
+                cardsCarouselIndex = Math.min(cardsCarouselIndex, maxIndex);
+                track.style.transform = `translateX(-${cardsCarouselIndex * cardStep}px)`;
+
+                prevBtn.disabled = cardsCarouselIndex === 0;
+                nextBtn.disabled = cardsCarouselIndex >= maxIndex;
+            }
+
+            prevBtn.addEventListener('click', function() {
+                if (cardsCarouselIndex <= 0) return;
+                cardsCarouselIndex -= 1;
+                updateCarouselPosition();
+            });
+
+            nextBtn.addEventListener('click', function() {
+                cardsCarouselIndex += 1;
+                updateCarouselPosition();
+            });
+
+            viewport.addEventListener('touchstart', function(event) {
+                if (!event.touches.length) return;
+                touchStartX = event.touches[0].clientX;
+                touchStartY = event.touches[0].clientY;
+                touchCurrentX = touchStartX;
+                isTouching = true;
+                isHorizontalSwipe = false;
+            }, { passive: true });
+
+            viewport.addEventListener('touchmove', function(event) {
+                if (!isTouching || !event.touches.length) return;
+
+                touchCurrentX = event.touches[0].clientX;
+                const deltaX = touchCurrentX - touchStartX;
+                const deltaY = event.touches[0].clientY - touchStartY;
+
+                if (!isHorizontalSwipe && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                    isHorizontalSwipe = true;
+                }
+
+                if (isHorizontalSwipe) {
+                    event.preventDefault();
+                }
+            }, { passive: false });
+
+            viewport.addEventListener('touchend', function(event) {
+                if (!isTouching) return;
+
+                const endX = event.changedTouches && event.changedTouches.length
+                    ? event.changedTouches[0].clientX
+                    : touchCurrentX;
+                const deltaX = endX - touchStartX;
+
+                if (Math.abs(deltaX) >= swipeThreshold) {
+                    if (deltaX < 0) {
+                        cardsCarouselIndex += 1;
+                    } else {
+                        cardsCarouselIndex = Math.max(0, cardsCarouselIndex - 1);
+                    }
+                    updateCarouselPosition();
+                }
+
+                isTouching = false;
+                isHorizontalSwipe = false;
+            }, { passive: true });
+
+            window.addEventListener('resize', updateCarouselPosition);
+            updateCarouselPosition();
+        }
+
+        function initFullscreenLandscapeVideo() {
+            const video = document.getElementById('contrachequeVideo');
+            const videoPlayerShell = document.getElementById('videoPlayerShell');
+            const fullscreenBtn = document.getElementById('videoCustomFullscreenBtn');
+            const volumeBtn = document.getElementById('videoCustomVolumeBtn');
+            const volumePanel = document.getElementById('videoVolumePanel');
+            const volumeSlider = document.getElementById('videoVolumeSlider');
+            if (!video || !videoPlayerShell || !fullscreenBtn || !volumeBtn || !volumePanel || !volumeSlider) return;
+
+            const controlsHideDelayMs = 2200;
+            let controlsHideTimeoutId = null;
+
+            function clearControlsHideTimeout() {
+                if (controlsHideTimeoutId) {
+                    clearTimeout(controlsHideTimeoutId);
+                    controlsHideTimeoutId = null;
+                }
+            }
+
+            function showCustomControls() {
+                videoPlayerShell.classList.remove('video-controls-hidden');
+            }
+
+            function hideCustomControls() {
+                if (!isVideoFullscreenNow()) return;
+                volumePanel.classList.remove('visible');
+                volumeBtn.classList.remove('panel-open');
+                videoPlayerShell.classList.add('video-controls-hidden');
+            }
+
+            function scheduleControlsAutoHide() {
+                clearControlsHideTimeout();
+
+                if (!isVideoFullscreenNow()) {
+                    showCustomControls();
+                    return;
+                }
+
+                if (video.paused || volumePanel.classList.contains('visible')) {
+                    showCustomControls();
+                    return;
+                }
+
+                controlsHideTimeoutId = setTimeout(hideCustomControls, controlsHideDelayMs);
+            }
+
+            function bumpControlsVisibility() {
+                showCustomControls();
+                scheduleControlsAutoHide();
+            }
+
+            function setVolumeButtonIcon(volumeValue) {
+                if (volumeValue <= 0) {
+                    volumeBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14 5L9 9H5V15H9L14 19V5Z" fill="white"/><path d="M17 10L21 14" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M21 10L17 14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>';
+                } else {
+                    volumeBtn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14 5L9 9H5V15H9L14 19V5Z" fill="white"/><path d="M17.5 8.5C18.75 9.75 19.5 11.35 19.5 13C19.5 14.65 18.75 16.25 17.5 17.5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>';
+                }
+            }
+
+            volumeSlider.value = String(Math.round((video.volume || 1) * 100));
+            setVolumeButtonIcon(video.volume || 1);
+
+            volumeBtn.addEventListener('click', function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                const panelIsVisible = volumePanel.classList.toggle('visible');
+                volumeBtn.classList.toggle('panel-open', panelIsVisible);
+                bumpControlsVisibility();
+            });
+
+            volumeSlider.addEventListener('input', function(event) {
+                const volumeValue = Number(event.target.value) / 100;
+                video.volume = volumeValue;
+                video.muted = volumeValue === 0;
+                setVolumeButtonIcon(volumeValue);
+                bumpControlsVisibility();
+            });
+
+            video.addEventListener('volumechange', function() {
+                const currentVolume = video.muted ? 0 : video.volume;
+                volumeSlider.value = String(Math.round(currentVolume * 100));
+                setVolumeButtonIcon(currentVolume);
+            });
+
+            document.addEventListener('click', function(event) {
+                if (volumePanel.contains(event.target) || volumeBtn.contains(event.target)) {
+                    return;
+                }
+                volumePanel.classList.remove('visible');
+                volumeBtn.classList.remove('panel-open');
+                scheduleControlsAutoHide();
+            });
+
+            async function requestCustomFullscreen() {
+                try {
+                    if (videoPlayerShell.requestFullscreen) {
+                        await videoPlayerShell.requestFullscreen();
+                    } else if (videoPlayerShell.webkitRequestFullscreen) {
+                        videoPlayerShell.webkitRequestFullscreen();
+                    } else if (video.webkitEnterFullscreen) {
+                        video.webkitEnterFullscreen();
+                    }
+                } catch (error) {
+                }
+            }
+
+            async function exitCustomFullscreen() {
+                try {
+                    if (document.fullscreenElement && document.exitFullscreen) {
+                        await document.exitFullscreen();
+                        return;
+                    }
+
+                    if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                        return;
+                    }
+
+                    if (video.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+                        video.webkitExitFullscreen();
+                    }
+                } catch (error) {
+                }
+            }
+
+            fullscreenBtn.addEventListener('click', function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                bumpControlsVisibility();
+
+                if (isVideoFullscreenNow()) {
+                    exitCustomFullscreen();
+                    return;
+                }
+
+                requestCustomFullscreen();
+            });
+
+            function isPortraitViewport() {
+                return window.innerHeight > window.innerWidth;
+            }
+
+            function isVideoFullscreenNow() {
+                const standardFullscreen = document.fullscreenElement === videoPlayerShell || document.fullscreenElement === video;
+                const webkitFullscreen = document.webkitFullscreenElement === videoPlayerShell || document.webkitFullscreenElement === video;
+                const iosNativeFullscreen = !!video.webkitDisplayingFullscreen;
+                return standardFullscreen || webkitFullscreen || iosNativeFullscreen;
+            }
+
+            function applyLandscapeFallbackIfNeeded() {
+                const isFullscreen = isVideoFullscreenNow();
+                if (!isFullscreen) {
+                    video.classList.remove('force-landscape-fullscreen');
+                    videoPlayerShell.classList.remove('force-landscape-ui');
+                    return;
+                }
+
+                if (isPortraitViewport()) {
+                    video.classList.add('force-landscape-fullscreen');
+                    videoPlayerShell.classList.add('force-landscape-ui');
+                } else {
+                    video.classList.remove('force-landscape-fullscreen');
+                    videoPlayerShell.classList.remove('force-landscape-ui');
+                }
+            }
+
+            async function lockLandscapeIfPossible() {
+                try {
+                    if (screen.orientation && screen.orientation.lock) {
+                        await screen.orientation.lock('landscape-primary');
+                    }
+                } catch (error) {
+                }
+
+                applyLandscapeFallbackIfNeeded();
+            }
+
+            async function unlockOrientationIfPossible() {
+                try {
+                    if (screen.orientation && screen.orientation.unlock) {
+                        screen.orientation.unlock();
+                    }
+                } catch (error) {
+                }
+
+                video.classList.remove('force-landscape-fullscreen');
+                videoPlayerShell.classList.remove('force-landscape-ui');
+            }
+
+            document.addEventListener('fullscreenchange', function() {
+                const isVideoFullscreen = isVideoFullscreenNow();
+                if (isVideoFullscreen) {
+                    lockLandscapeIfPossible();
+                    bumpControlsVisibility();
+                } else {
+                    unlockOrientationIfPossible();
+                    clearControlsHideTimeout();
+                    showCustomControls();
+                }
+            });
+
+            document.addEventListener('webkitfullscreenchange', function() {
+                const isVideoFullscreen = isVideoFullscreenNow();
+
+                if (isVideoFullscreen) {
+                    lockLandscapeIfPossible();
+                    bumpControlsVisibility();
+                } else {
+                    unlockOrientationIfPossible();
+                    clearControlsHideTimeout();
+                    showCustomControls();
+                }
+            });
+
+            window.addEventListener('orientationchange', applyLandscapeFallbackIfNeeded);
+            window.addEventListener('resize', applyLandscapeFallbackIfNeeded);
+
+            video.addEventListener('webkitbeginfullscreen', function() {
+                lockLandscapeIfPossible();
+                setTimeout(applyLandscapeFallbackIfNeeded, 30);
+                bumpControlsVisibility();
+            });
+
+            video.addEventListener('webkitendfullscreen', function() {
+                unlockOrientationIfPossible();
+                clearControlsHideTimeout();
+                showCustomControls();
+            });
+
+            video.addEventListener('play', scheduleControlsAutoHide);
+            video.addEventListener('pause', function() {
+                clearControlsHideTimeout();
+                showCustomControls();
+            });
+
+            ['mousemove', 'touchstart', 'touchmove', 'click'].forEach(function(eventName) {
+                videoPlayerShell.addEventListener(eventName, bumpControlsVisibility, { passive: true });
+            });
+        }
+
+        // ===== FUNÇÕES DE AJUSTE DE TAMANHO DE FONTE =====
+        function updateFontSizePreview() {
+            const slider = document.getElementById('fontSizeSlider');
+            const percentage = slider.value;
+            const scale = percentage / 100;
+            const previewTitle = document.getElementById('previewTitle');
+            const previewText = document.getElementById('previewText');
+            const percentageDisplay = document.getElementById('fontSizePercentage');
+            
+            previewTitle.style.fontSize = (1.5 * scale) + 'rem';
+            previewText.style.fontSize = (0.95 * scale) + 'rem';
+            percentageDisplay.textContent = percentage;
+            
+            // Aplicar o tamanho na página em tempo real
+            applyFontSizeToPage(scale);
+        }
+
+        function announceFontSizeValue(prefixText) {
+            if (!voiceGuideActive) return;
+            const slider = document.getElementById('fontSizeSlider');
+            if (!slider) return;
+            const percentage = slider.value;
+            const prefix = prefixText ? `${prefixText}. ` : '';
+            speak(`${prefix}Tamanho da fonte em ${percentage} por cento`);
+        }
+
+        function changeFontSizeByStep(step) {
+            const slider = document.getElementById('fontSizeSlider');
+            if (!slider) return;
+
+            const min = Number(slider.min || 80);
+            const max = Number(slider.max || 150);
+            const nextValue = Math.min(max, Math.max(min, Number(slider.value) + step));
+
+            if (nextValue === Number(slider.value)) {
+                if (voiceGuideActive) {
+                    speak(step > 0 ? 'Tamanho máximo atingido' : 'Tamanho mínimo atingido');
+                }
+                return;
+            }
+
+            slider.value = nextValue;
+            updateFontSizePreview();
+            announceFontSizeValue(step > 0 ? 'Fonte aumentada' : 'Fonte diminuída');
+        }
+
+        function setupFontSizeModalVoiceGuidance() {
+            const slider = document.getElementById('fontSizeSlider');
+            const increaseBtn = document.getElementById('fontSizeIncreaseBtn');
+            const decreaseBtn = document.getElementById('fontSizeDecreaseBtn');
+            const saveBtn = document.querySelector('.font-size-modal-button');
+            const closeBtn = document.querySelector('.font-size-modal-close');
+
+            if (decreaseBtn) {
+                bindVoiceGuideAnnouncement(decreaseBtn, 'Diminuir fonte');
+            }
+
+            if (increaseBtn) {
+                bindVoiceGuideAnnouncement(increaseBtn, 'Aumentar fonte');
+            }
+
+            if (closeBtn) {
+                bindVoiceGuideAnnouncement(closeBtn, 'Fechar ajuste de tamanho de fonte');
+            }
+
+            if (saveBtn) {
+                bindVoiceGuideAnnouncement(saveBtn, 'Salvar tamanho de fonte');
+            }
+
+            if (slider && slider.dataset.voiceSliderBound !== 'true') {
+                slider.addEventListener('focus', () => {
+                    if (!voiceGuideActive) return;
+                    speak('Controle de tamanho de fonte. Arraste para ajustar o tamanho do texto');
+                });
+
+                slider.addEventListener('change', () => {
+                    announceFontSizeValue();
+                });
+
+                slider.dataset.voiceSliderBound = 'true';
+            }
+        }
+
+        function openFontSizeModal() {
+            const modal = document.getElementById('fontSizeModalOverlay');
+            modal.classList.add('active');
+            
+            // Carregar o tamanho salvo
+            const savedSize = localStorage.getItem('fontSizeScale') || 100;
+            document.getElementById('fontSizeSlider').value = savedSize;
+            updateFontSizePreview();
+            setupFontSizeModalVoiceGuidance();
+
+            if (voiceGuideActive) {
+                speak('Ajuste de fonte aberto. Use as setas para aumentar ou diminuir, ou arraste o controle deslizante.');
+                announceFontSizeValue();
+            }
+        }
+
+        function closeFontSizeModal() {
+            const modal = document.getElementById('fontSizeModalOverlay');
+            modal.classList.remove('active');
+        }
+
+        function saveFontSize() {
+            const slider = document.getElementById('fontSizeSlider');
+            const scale = slider.value / 100;
+            const fontSizeBtn = document.querySelector('.accessibility-btn:nth-child(3)');
+            
+            // Salvar no localStorage
+            localStorage.setItem('fontSizeScale', slider.value);
+            
+            // Aplicar o tamanho em toda a página
+            applyFontSizeToPage(scale);
+            
+            // Controlar o estado do botão "Ajuste_texto"
+            // Se estiver em 100% (padrão), desativar o botão
+            // Senão, manter ativado
+            if (slider.value === '100') {
+                fontSizeBtn.classList.remove('active');
+            } else {
+                fontSizeBtn.classList.add('active');
+            }
+            
+            // Fechar o modal
+            closeFontSizeModal();
+
+            if (voiceGuideActive) {
+                speak(`Tamanho de fonte salvo em ${slider.value} por cento`);
+            }
+        }
+
+        function applyFontSizeToPage(scale) {
+            document.documentElement.style.fontSize = (16 * scale) + 'px';
+        }
+
+        // Aplicar o tamanho salvo ao carregar a página
+        document.addEventListener('DOMContentLoaded', function() {
+            initCardsCarousel();
+            initFullscreenLandscapeVideo();
+            const savedSize = localStorage.getItem('fontSizeScale');
+            if (savedSize) {
+                const scale = savedSize / 100;
+                applyFontSizeToPage(scale);
+                
+                // Controlar o estado do botão "Ajuste_texto"
+                const fontSizeBtn = document.querySelector('.accessibility-btn:nth-child(3)');
+                if (savedSize === '100') {
+                    fontSizeBtn.classList.remove('active');
+                } else {
+                    fontSizeBtn.classList.add('active');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

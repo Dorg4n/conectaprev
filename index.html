@@ -1,0 +1,3440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fundação Banrisul - Voice Auth</title>
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script>
+        (function() {
+            try {
+                var params = new URLSearchParams(window.location.search);
+                if (params.get('cadastroBiometria')) {
+                    document.documentElement.classList.add('biometry-direct-flow');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        /* Tela de carregamento */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        #loading-video {
+            width: 30%;
+            height: 30%;
+            object-fit: contain;
+        }
+
+        #loading-screen.hidden {
+            display: none;
+        }
+
+        :root {
+            --primary-blue: #010555;
+            --accent-blue: #4a8df8;
+            --footer-bg-image: url('BG2.png');
+            --transition-speed: 1s;
+            --notification-color: #affbfd;
+            --login-logo-lift: 0px;
+            --login-logo-up-lift: 0px;
+            --screen-login-lift: 0px;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+        }
+
+        body {
+            background-color: #ffffff;
+            min-height: 100vh;
+        }
+
+        html.biometry-direct-flow #header-login,
+        html.biometry-direct-flow #main-text-login,
+        html.biometry-direct-flow #screen-login,
+        html.biometry-direct-flow #screen-initial,
+        html.biometry-direct-flow .accessibility-sidebar {
+            display: none !important;
+        }
+
+        html.biometry-direct-flow,
+        html.biometry-direct-flow body,
+        html.biometry-direct-flow .app-container,
+        html.biometry-direct-flow .content {
+            background: #ffffff !important;
+            background-image: none !important;
+        }
+
+        html.biometry-direct-flow .overlay {
+            display: none !important;
+        }
+
+        /* --- HEADER E CONTEÚDO --- */
+        .header-container {
+            display: none;
+            background-image: var(--footer-bg-image); 
+            background-size: cover;
+            background-position: center;
+            background-color: var(--primary-blue); 
+            color: white;
+            padding: 40px 20px 40px 20px;
+            border-bottom-left-radius: 60px;
+            border-bottom-right-radius: 60px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .user-greeting { display: flex; align-items: center; gap: 15px; }
+        .user-greeting h2 { font-size: 1.1rem; font-weight: 600; }
+        .user-greeting p { font-size: 0.8rem; opacity: 0.9; }
+        
+        .bell-btn { 
+            background: rgba(255, 255, 255, 0.3); 
+            width: 45px; 
+            height: 45px; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative;
+        }
+        .bell-btn::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            width: 10px;
+            height: 10px;
+            background-color: var(--notification-color);
+            border-radius: 50%;
+        }
+
+        .salary-display { text-align: center; margin-bottom: 25px; }
+        .salary-display .label { color:#adf9fb; display: block; font-weight: 700; font-size: 0.75rem; letter-spacing: 1.2px; margin-bottom: 4px; }
+        .salary-value { font-weight: 900; font-size: 3rem; display: flex; align-items: center; justify-content: center; }
+        .currency-symbol { font-weight: 500; font-size: 1.2rem; margin-right: 8px; }
+        
+        .cents {
+            font-size: 0.5em;
+            vertical-align: super;
+            margin-top: 5px;
+            font-weight: 700;
+        }
+
+        .action-group { 
+            display: flex; 
+            flex-direction: row; 
+            justify-content: center; 
+            align-items: center;
+            gap: 8px; 
+            width: 100%; 
+            padding: 0 15px;
+            margin-bottom: 20px;
+        }
+        .btn { 
+            height: 40px; 
+            border-radius: 30px; 
+            text-decoration: none; 
+            font-size: 0.7rem; 
+            font-weight: 800; 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: space-between;
+            transition: 0.3s; 
+            position: relative; 
+            white-space: nowrap; 
+        }
+
+        .btn-full {
+            flex: 1;
+            padding: 0 15px;
+        }
+
+        .btn-small {
+            flex: none; 
+            padding: 0 18px; 
+            gap: 8px;
+        }
+
+        .btn-white { background: #ffffff; color: var(--primary-blue); }
+        .btn-outline { border: 2px solid #ffffff; color: #ffffff; background: transparent; }
+        .btn i { font-size: 0.85rem; margin-left: 5px; }
+
+        .reserve-balance-box {
+            background: rgba(1, 5, 85, 0.45);
+            border-radius: 35px;
+            padding: 10px;
+            text-align: center;
+            margin: 0 5%;
+        }
+        .reserve-label {
+            display: block;
+            letter-spacing: 1px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .reserve-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .reserve-currency {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-right: 5px;
+        }
+        
+        .content-body { display: none; padding: 0 20px; }
+        .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 40px; }
+        .card { background: var(--primary-blue); color: white; border-radius: 18px; padding: 20px 15px; min-height: 110px; position: relative; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; font-size: 0.75rem; line-height: 1.2; }
+        .card-icon { position: absolute; top: 15px; right: 15px; }
+        
+        .services-list h3 { color: var(--primary-blue); text-align: center; margin-bottom: 20px; }
+        .service-item { background: var(--accent-blue); color: white; padding: 18px 25px; border-radius: 40px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 700; text-decoration: none; }
+
+        /* --- RODAPÉ --- */
+        .nav-wrapper {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            height: 110px;
+            z-index: 100;
+            display: none;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+        .nav-background {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--primary-blue);
+            background-image: var(--footer-bg-image);
+            background-size: cover;
+            background-position: center bottom;
+            clip-path: url(#gooey-up);
+            -webkit-clip-path: url(#gooey-up);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .nav-links-container {
+            width: 100%;
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            margin-bottom: 5px;
+            pointer-events: auto;
+        }
+        .nav-link {
+            text-align: center;
+            color: white;
+            text-decoration: none;
+            font-size: 0.75rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.4s ease;
+            cursor: pointer;
+        }
+        .nav-icon-img {
+            width: 28px; 
+            height: 28px;
+            margin-bottom: 6px;
+            object-fit: contain;
+        }
+        
+        /* AQUI: Ajuste de escala e adição do brilho (drop-shadow) */
+        .nav-link.active { 
+            transform: translateY(-20px) scale(1.2); 
+            filter: drop-shadow(0 0 8px rgba(175, 251, 253, 0.8));
+        }
+        
+        .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+        /* --- IMPORTAÇÃO DA FONTE (Simulada) --- */
+        @font-face {
+            font-family: 'Lufga';
+            src: url('Lufga-SemiBold.otf') format('opentype');
+            font-weight: 600;
+            font-style: normal;
+        }
+
+        /* --- RESET GERAL --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            position: fixed;
+            background-color: #000;
+        }
+
+        /* --- CONTAINER PRINCIPAL --- */
+        .app-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-image: url('BG_1.png'); 
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            z-index: 0;
+        }
+
+        /* --- CONTEÚDO BASE --- */
+        .content {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            color: white;
+            overflow-x: hidden;
+            overflow-y: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+            padding-top: 1rem;
+            transition: opacity 0.3s;
+        }
+
+        .logo-container {
+            max-width: 130px; 
+            width: 100%;
+            height: auto;
+        }
+        
+        .logo-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        #header-login .logo-container {
+            max-width: 241.5px;
+            transform: translateY(calc(clamp(126.4px, 31.76vh, 304.8px) - var(--login-logo-lift, 0px)));
+            transition: transform 0.45s ease;
+        }
+
+        #header-login .logo-container.logo-up {
+            transform: translateY(calc(clamp(76px, 18.16vh, 184.8px) - var(--login-logo-up-lift, 0px)));
+        }
+
+        .help-icon {
+            font-size: 1.5rem;
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        /* --- TEXTOS PRINCIPAIS --- */
+        .main-text {
+            margin-top: auto;
+            margin-bottom: 2rem;
+            transition: all 0.5s ease;
+        }
+
+        h1 {
+            font-family: 'Lufga', sans-serif;
+            font-weight: 600;
+            font-size: clamp(2rem, 5vw, 2.5rem);
+            line-height: 1.2;
+        }
+
+        .login-headline-placeholder {
+            min-height: 3.6em;
+        }
+
+        .highlight-box {
+            background-color: #8c52ff;
+            padding: 2px 6px;
+            display: inline-block;
+            border-radius: 0 px;
+            font-family: inherit; 
+            font-weight: inherit;
+            color: white;
+        }
+
+        .headline-medium {
+            font-family: 'Helvetica Neue Medium', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 500;
+        }
+
+        .headline-heavy {
+            font-family: 'Helvetica Neue Heavy', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 800;
+        }
+
+        /* --- FRAMES/TELAS --- */
+        .screen {
+            width: 100%;
+            backface-visibility: hidden;
+            position: relative;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Tela Inicial */
+        #screen-initial {
+            margin-bottom: 25vh; 
+            transition: opacity 0.4s ease;
+        }
+
+        /* Tela de Formulário Login */
+        #screen-login {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-bottom: 1.5rem;
+            /* Garante que o contexto de empilhamento aceite a sombra */
+            position: relative;
+            top: calc(0% - var(--screen-login-lift, 0px));
+        }
+
+        /* --- ESTILOS DE FORMULÁRIO --- */
+        .input-group { display: flex; flex-direction: column; transition: all 0.3s ease; }
+        .input-group label { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; letter-spacing: 0.5px; }
+
+        .input-wrapper {
+            position: relative; width: 100%; display: flex; align-items: center;
+        }
+
+        .input-group input {
+            background: transparent; border: none; border-bottom: 2px solid rgba(255,255,255,0.7);
+            color: white; padding: 0.5rem 0; font-size: 1.1rem; outline: none;
+            transition: border-color 0.3s; border-radius: 0; width: 100%;
+        }
+        
+        #senha { padding-right: 35px; }
+        .input-group input:focus { border-bottom: 2px solid #adf9fb; }
+        .input-group input::placeholder { color: rgba(255, 255, 255, 0.5); font-weight: 400; }
+
+        .eye-icon {
+            position: absolute; right: 0; bottom: 8px; cursor: pointer;
+            width: 24px; height: 24px; fill: rgba(255, 255, 255, 0.7); transition: fill 0.3s;
+        }
+        .eye-icon:hover { fill: white; }
+
+        /* Container que alinha as opções */
+        .options-row {
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-end; 
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        /* Wrapper Genérico para Texto + Switch */
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            /* IMPORTANTE: Z-index base para garantir estrutura */
+            position: relative; 
+            z-index: 5;
+            transition: z-index 0s;
+        }
+
+        .remember-label-text {
+            color: white;
+            font-weight: 400;
+        }
+
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: transparent; border: 2px solid rgba(255,255,255,0.7);
+            transition: .3s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2.5px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: rgba(140, 82, 255, 0.3); border-color: #64d3c8; }
+        input:checked + .slider:before { transform: translateX(20px); background-color: #64d3c8; }
+
+        /* Botões */
+        .btn-white {
+            background-color: white; color: #1e1c58; border: none; width: 100%; padding: 1.1rem;
+            border-radius: 50px; font-size: 1.1rem; font-family: 'Lufga', sans-serif; font-weight: 600;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.1s;
+        }
+        .btn-white:active { transform: scale(0.98); }
+
+        .btn-glass {
+            background-color: rgba(255, 255, 255, 0.9); color: #1e1c58; border: none; width: 100%;
+            padding: 1.1rem; border-radius: 50px; font-size: 1.1rem; font-family: 'Lufga', sans-serif;
+            font-weight: 600; cursor: pointer; margin-top: 0.5rem; transition: all 0.3s ease;
+        }
+        .btn-glass:disabled {
+            background-color: rgba(255, 255, 255, 0.3); color: rgba(255, 255, 255, 0.5); cursor: not-allowed;
+        }
+
+        .btn-forgot-pass {
+            background-color: #adf9fb;
+            color: #010555;
+            border: none;
+            border-radius: 30px;
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0.rem auto 0 auto;
+            width: 100%;
+            display: block;
+            transition: all 0.3s ease;
+        }
+
+        .btn-forgot-pass:hover {
+            background-color: #7a3fe6;
+            transform: translateY(-2px);
+        }
+
+        .btn-forgot-pass:active {
+            transform: translateY(0);
+        }
+
+        .login-by-text {
+            color: rgba(255, 255, 255, 0.85);
+            text-align: center;
+            font-size: 0.7rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        /* --- TELA DE SEGUNDO ACESSO (VOZ) --- */
+        #screen-second-access {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 50; 
+            padding: 2rem;
+            background: rgba(18, 16, 60, 0.4); 
+            backdrop-filter: blur(5px);
+        }
+
+        .voice-instruction {
+            font-family: 'Lufga', sans-serif;
+            font-weight: 600;
+            font-size: 1.4rem;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+            margin-top: 2rem;
+            color: white;
+        }
+
+        .big-mic-button {
+            width: 150px;
+            height: 150px;
+            background-color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            cursor: pointer;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .big-mic-button:active {
+            transform: scale(0.95);
+        }
+
+        .big-mic-button.listening {
+            animation: pulse-white 1.5s infinite;
+        }
+        
+        .big-mic-icon {
+            width: 60px;
+            height: 70px;
+            fill: #1e1c58;
+        }
+
+        /* MENSAGEM DE ERRO NA TELA DE VOZ */
+        .error-msg {
+            color: #ff4d4d;
+            font-weight: 600;
+            min-height: 1.5rem;
+            margin-bottom: 2rem;
+            font-size: 1rem;
+            font-family: 'Lufga', sans-serif;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .btn-voltar-center {
+            margin-top: -100px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+
+        /* --- TELAS DE FUNDO BRANCO --- */
+        .white-bg-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            color: #0b0c2b;
+            font-family: 'Lufga', sans-serif;
+            font-weight: 600;
+            transform: translateX(100%);
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        #screen-onboarding { z-index: 10; }
+        #screen-choice { z-index: 15; }
+        #screen-voice-record { z-index: 20; }
+        
+        /* Z-index das telas de biometria facial */
+        #screen-face-biometry { z-index: 25; }
+        #screen-face-camera { z-index: 26; background-color: white; }
+        
+        /* NOVA TELA DE VERIFICAÇÃO */
+        #screen-face-verification { z-index: 55; background-color: white; }
+
+        #screen-voice-result { z-index: 30; }
+        #screen-voice-success { z-index: 40; }
+        
+        /* TELA DE VÍDEO LOADER */
+        #screen-video-loader {
+            z-index: 45;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .video-loader-container {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+
+        .video-loader-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* TELA DE VÍDEO LOADER */
+        #screen-video-loader {
+            z-index: 45;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .video-loader-container {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+
+        .video-loader-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        } 
+        #screen-welcome { z-index: 60; text-align: center; justify-content: center;}
+
+        .header-white {
+            width: 100%; display: flex; justify-content: center; margin-bottom: 2rem; margin-top: 1rem;
+        }
+        .logo-white { width: 220px; height: auto; }
+
+        .back-btn-container {
+            width: 100%; display: flex; justify-content: center; margin-bottom: 1rem; margin-top: 50px;
+        }
+        .btn-back {
+            background: none; border: none; font-size: 1.1rem; font-weight: 600; color: #0b0c2b;
+            cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: 'Lufga', sans-serif;
+        }
+        .arrow-icon-back { width: 14px; height: auto; display: block; }
+
+        .title-onboarding {
+            margin-top:30px; font-weight: 700; font-size: 1.6rem;
+            text-align: center; color: #0b0c2b; margin-bottom: 3rem; line-height: 1.3;
+        }
+        
+        .highlight-purple {
+            background-color: #8c52ff; color: white; padding: 1px 6px; border-radius: 0 px; display: inline-block;
+        }
+
+        .btn-dark-blue {
+            background-color: #010555; color: white; border: none; width: 100%; padding: 1.1rem;
+            border-radius: 50px; font-size: 1rem; font-family: 'Lufga', sans-serif; font-weight: 600;
+            cursor: pointer; margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-dark-blue:disabled {
+            background-color: #cfcfcf;
+            cursor: not-allowed;
+        }
+
+        .btn-dark-blue.recording {
+            background-color: #cc0000;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .btn-light-gray {
+            background-color: #cfcfcf; color: white; border: none; width: 100%; padding: 1.1rem;
+            border-radius: 50px; font-size: 1rem; font-family: 'Lufga', sans-serif; font-weight: 600;
+            cursor: pointer; margin-bottom: 2rem;
+        }
+        
+        /* Botão Roxo Claro (Inverter Câmera) */
+        .btn-purple-light {
+             background-color: #6a75ca; color: white; border: none; width: 100%; padding: 1.1rem;
+            border-radius: 50px; font-size: 1rem; font-family: 'Lufga', sans-serif; font-weight: 600;
+            cursor: pointer; margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: transform 0.2s;
+        }
+        .btn-purple-light:active { transform: scale(0.98); }
+
+        .checkbox-container {
+            display: flex; align-items: center; gap: 10px; font-size: 0.95rem; 
+            color: #0b0c2b; font-weight: 600; margin-bottom: 4rem;
+            cursor: pointer;
+        }
+        .checkbox-container input { display: none; }
+        .checkmark {
+            width: 24px; height: 22px; background-color: #0b0c2b;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            display: flex; align-items: center; justify-content: center; transition: background-color 0.2s;
+        }
+        .checkmark::before {
+            content: ""; width: 20px; height: 20px; background-color: white;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            transition: background-color 0.2s;
+        }
+        .checkbox-container input:checked + .checkmark::before { background-color: #0b0c2b; }
+
+        .footer-link {
+            text-decoration: underline; color: #999; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: auto; padding-bottom: 2rem;
+        }
+
+        /* --- ELEMENTOS DA TELA DE RESULTADO --- */
+        .transcription-card {
+            width: 100%;
+            background-color: #F0F0F5;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .transcription-label {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .transcription-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #010555;
+            font-style: italic;
+        }
+
+        .player-container {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 3rem;
+            background: white;
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 50px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .play-btn-circle {
+            width: 45px;
+            height: 45px;
+            background-color: #8c52ff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .play-icon { width: 16px; height: 16px; margin-left: 2px; }
+
+        .audio-waveform {
+            flex-grow: 1;
+            height: 4px;
+            background-color: #ddd;
+            border-radius: 2px;
+            position: relative;
+        }
+
+        .audio-progress {
+            width: 0%; 
+            height: 100%;
+            background-color: #8c52ff;
+            border-radius: 2px;
+            position: relative;
+            transition: width 0.1s linear;
+        }
+        
+        .audio-progress::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            background-color: #8c52ff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(140, 82, 255, 0.2);
+            opacity: 0;
+        }
+        .audio-progress[style*="width"]::after { opacity: 1; }
+
+        .audio-time {
+            font-size: 0.8rem;
+            color: #666;
+            font-family: monospace;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* --- ESTILOS DA TELA DE SUCESSO --- */
+        .success-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            width: 100%;
+            text-align: center;
+            padding-bottom: 4rem; 
+        }
+
+        .success-image-placeholder {
+            width: 200px;
+            height: 200px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .success-title {
+            color: #1e1c58;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .success-subtitle {
+            color: #999;
+            font-size: 1rem;
+            margin-bottom: 3rem;
+            line-height: 1.4;
+        }
+
+        .btn-teal {
+            background-color: #5ce1e6; 
+            color: #1e1c58;
+            border: none;
+            width: 100%;
+            max-width: 300px;
+            padding: 1.1rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-family: 'Lufga', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(92, 225, 230, 0.3);
+            transition: transform 0.2s;
+        }
+        .btn-teal:active { transform: scale(0.98); }
+
+
+        /* --- ESTILOS ESPECÍFICOS PARA TELA DE BIOMETRIA FACIAL --- */
+        .biometry-title-box {
+            background-color: #8c52ff;
+            color: white;
+            padding: 8px 25px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-top: 4rem;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 2.5rem;
+        }
+
+        .icon-space {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1.5rem;
+            flex-shrink: 0;
+            border: none; 
+        }
+
+        .icon-space img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .instruction-text {
+            color: #0b0c2b;
+            font-weight: 700;
+            font-size: 1rem;
+            line-height: 1.3;
+            text-align: left;
+        }
+
+        .biometry-word-animate {
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .biometry-word-animate.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .biometry-icon-animate {
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .biometry-icon-animate.animate {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        #screen-face-biometry.biometry-surface-animate {
+            clip-path: inset(0 100% 0 0);
+            opacity: 0.75;
+            transition: clip-path 0.55s ease, opacity 0.55s ease;
+        }
+
+        #screen-face-biometry.biometry-surface-animate.animate {
+            clip-path: inset(0 0 0 0);
+            opacity: 1;
+        }
+        
+        /* ESTILOS DA CÂMERA DE BIOMETRIA */
+        .camera-wrapper {
+            flex-grow: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        
+        .video-mask {
+            width: 80vw;
+            height: 80vw;
+            max-width: 350px;
+            max-height: 350px;
+            border-radius: 50%;
+            overflow: hidden;
+            position: relative;
+            z-index: 5;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            background: #000;
+        }
+        
+        /* Estados da borda do vídeo */
+        .border-red {
+            border: 6px solid #ff4d4d;
+            box-shadow: 0 0 20px rgba(255, 77, 77, 0.3);
+        }
+        
+        .border-green {
+            border: 6px solid #70cf24; /* Verde Vibrante */
+            box-shadow: 0 0 20px rgba(112, 207, 36, 0.4);
+        }
+        
+        .border-processing {
+             border: 6px solid #8c52ff;
+             animation: pulse 1.5s infinite;
+        }
+        
+        video#camera-feed, video#camera-feed-verify {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Espelhar câmera frontal */
+        }
+        
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.1) 100%);
+            pointer-events: none;
+        }
+
+        /* Animações */
+        .animate-up {
+            animation: slideUp 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        .screen-visible { transform: translateX(0) !important; }
+        .screen-exit-right { transform: translateX(100%) !important; }
+
+        @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(204, 0, 0, 0.7); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(204, 0, 0, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(204, 0, 0, 0); }
+        }
+
+        @keyframes pulse-white {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 255, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        .login-fade-out { transform: translateX(-20%); opacity: 0.5; transition: all 0.5s ease; }
+        .login-fade-in { transform: translateX(0); opacity: 1; transition: all 0.5s ease; }
+
+        /* --- ALTERAÇÃO CRÍTICA: SOMBRA E DESTAQUE --- */
+        
+        .dark-overlay {
+            /* ALTERAÇÃO 2: Absolute com tamanho gigante para garantir cobertura total */
+            position: absolute; 
+            top: -100vh;         
+            left: -100vw;
+            width: 300vw;        
+            height: 300vh;
+            background-color: rgba(6, 6, 26, 0.94); 
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .dark-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .highlight-focus {
+            /* ALTERAÇÃO 3: Z-Index maior que 50 para ficar na frente */
+            z-index: 100 !important; 
+            position: relative;      
+        }
+
+        .popup-guide {
+            position: absolute;
+            right: 50px; 
+            top: 50%;
+            transform: translateY(-50%) translateX(-10px);
+            width: 250px;
+            background-color: white;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            cursor: default;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .popup-guide.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        .popup-guide::after {
+            content: '';
+            position: absolute;
+            right: -8px; 
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0; 
+            height: 0; 
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-left: 8px solid white;
+        }
+
+        .popup-text {
+            color: #1e1c58;
+            font-size: 0.95rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .btn-agora-nao {
+            background-color: #0b0c2b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            align-self: flex-start;
+            cursor: pointer;
+            font-family: 'Lufga', sans-serif;
+            margin-top: 5px;
+        }
+
+        @media (max-height: 600px) {
+            #screen-initial { margin-bottom: 15vh; }
+            header { margin-bottom: 1rem; }
+            h1 { font-size: 1.8rem; }
+            #screen-login { gap: 0.8rem; padding-bottom: 0.8rem; }
+            .btn-glass { padding: 0.95rem; margin-top: 0.3rem; }
+            .btn-forgot-pass { padding: 9px 20px; }
+            .login-by-text { margin-top: 0.35rem; }
+            .title-onboarding { font-size: 1.3rem; margin-bottom: 1.5rem; }
+            .white-bg-screen { padding: 1rem; }
+            .btn-voltar-center { margin-top: -50px; }
+            .big-mic-button { width: 120px; height: 120px; }
+            .video-mask { width: 60vw; height: 60vw; }
+        }
+
+        /* --- BARRA LATERAL DE ACESSIBILIDADE --- */
+        .accessibility-sidebar {
+            position: fixed;
+            right: 0;
+            top: 30%;
+            transform: translateY(-50%);
+            z-index: 150;
+            background: white;
+            border-radius: 24px 0 0 24px;
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.15);
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            animation: slideInRight 0.8s ease forwards;
+            animation-delay: 0.5s;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateY(-50%) translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(-50%) translateX(0);
+            }
+        }
+
+        .accessibility-btn {
+            width: 88px;
+            height: 88px;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            position: relative;
+            border-radius: 15px;
+        }
+
+        .accessibility-btn.active {
+            background: #7FFFD4;
+        }
+
+        .accessibility-btn.active img {
+            filter: brightness(0) saturate(100%) invert(6%) sepia(95%) saturate(6100%) hue-rotate(235deg) brightness(73%) contrast(118%);
+        }
+
+        .accessibility-btn.active i {
+            color: #010555;
+        }
+
+        .accessibility-btn img {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+            filter: brightness(0) saturate(100%) invert(6%) sepia(95%) saturate(6100%) hue-rotate(235deg) brightness(73%) contrast(118%);
+        }
+
+        /* Reduzir tamanho para o ícone do T */
+        .accessibility-btn:nth-child(3) img {
+            width: 34px;
+            height: 34px;
+        }
+
+        .accessibility-btn i {
+            color: #010555;
+            font-size: 1.898rem;
+        }
+
+        /* Animação para cada botão */
+        .accessibility-btn:nth-child(1) { animation-delay: 0.6s; }
+        .accessibility-btn:nth-child(2) { animation-delay: 0.7s; }
+        .accessibility-btn:nth-child(3) { animation-delay: 0.8s; }
+
+        /* --- MODAL DE AJUSTE DE FONTE --- */
+        .font-size-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-size-modal-overlay.active {
+            display: flex;
+        }
+
+        .font-size-modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 25px;
+            max-width: 350px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .font-size-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .font-size-modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #010555;
+            margin: 0;
+        }
+
+        .font-size-modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #010555;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease;
+        }
+
+        .font-size-modal-close:hover {
+            opacity: 0.7;
+        }
+
+        .font-size-preview {
+            margin-bottom: 30px;
+        }
+
+        .font-size-preview-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #010555;
+            margin-bottom: 8px;
+        }
+
+        .font-size-preview-text {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 0;
+        }
+
+        .font-size-slider-container {
+            margin: 30px 0;
+        }
+
+        .font-size-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ccc 0%, #7FFFD4 50%, #ccc 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .font-size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #010555;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .font-size-slider-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 12px;
+            display: block;
+        }
+
+        .font-size-percentage {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #010555;
+            margin-top: 15px;
+        }
+
+        .font-size-modal-button {
+            background: #010555;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 40px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .font-size-modal-button:hover {
+            background-color: #4a8df8;
+        }
+
+        @media screen and (max-width: 768px) {
+            .accessibility-sidebar {
+                padding: 10px 6px;
+                gap: 8px;
+            }
+            .accessibility-btn {
+                width: 40px;
+                height: 40px;
+            }
+            .accessibility-btn img {
+                width: 31px;
+                height: 31px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Tela de carregamento com vídeo -->
+    <div id="loading-screen" class="hidden">
+        <video id="loading-video" muted playsinline preload="auto">
+            <source src="Composição 1.mp4" type="video/mp4">
+            Seu navegador não suporta vídeos.
+        </video>
+    </div>
+
+    <audio id="audio-playback" style="display:none;"></audio>
+
+    <!-- BARRA LATERAL DE ACESSIBILIDADE -->
+    <div class="accessibility-sidebar">
+        <!-- Botão 1 - Olho (Guia por Voz) -->
+        <button class="accessibility-btn" onclick="accessibilityAction1(event)" title="Guia por Voz">
+            <img src="olho.png" alt="Ícone Olho">
+        </button>
+        
+        <!-- Botão 2 - Auditivo -->
+        <button class="accessibility-btn" onclick="accessibilityAction2(event)" title="Áudio">
+            <img src="auditivo.png" alt="Ícone Auditivo">
+        </button>
+        
+        <!-- Botão 3 - Ajuste de Texto -->
+        <button class="accessibility-btn" onclick="accessibilityAction4(event)" title="Ajuste de Fonte">
+            <img src="ajuste_texto.png" alt="Ícone Ajuste de Texto">
+        </button>
+    </div>
+
+    <!-- MODAL DE AJUSTE DE TAMANHO DE FONTE -->
+    <div class="font-size-modal-overlay" id="fontSizeModalOverlay">
+        <div class="font-size-modal">
+            <div class="font-size-modal-header">
+                <h3 class="font-size-modal-title">Ajustar tamanho de fonte</h3>
+                <button class="font-size-modal-close" onclick="closeFontSizeModal()">
+                    <span>×</span>
+                </button>
+            </div>
+
+            <div class="font-size-preview">
+                <div class="font-size-preview-title" id="previewTitle">Títulos</div>
+                <div class="font-size-preview-text" id="previewText">Textos complementares</div>
+            </div>
+
+            <div class="font-size-slider-container">
+                <input type="range" min="80" max="150" value="100" class="font-size-slider" id="fontSizeSlider" oninput="updateFontSizePreview()">
+                <label class="font-size-slider-label">Arraste para o lado a bola azul</label>
+                <div class="font-size-percentage"><span id="fontSizePercentage">100</span>%</div>
+            </div>
+
+            <button class="font-size-modal-button" onclick="saveFontSize()">Salvar</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <div class="overlay"></div>
+        
+        <div class="content">
+            
+            <header id="header-login">
+                <div class="logo-container">
+                    <img src="logo.png" alt="Logo Fundação Banrisul">
+                </div>
+                <div class="help-icon">?</div>
+            </header>
+
+            <div id="screen-second-access" class="screen hidden">
+                
+                <button class="btn-voltar-center" onclick="switchToTypePassword()">
+                    <svg width="10" height="16" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11.5 2L2.5 11L11.5 20" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Voltar
+                </button>
+
+                <div class="voice-instruction">
+                    Clique no ícone e fale a<br>senha por voz
+                </div>
+
+                <div class="big-mic-button" id="btn-mic-auth" onclick="startAuthRecording()">
+                    <svg class="big-mic-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14Z"/>
+                        <path d="M19 11C19 14.53 16.39 17.44 13 17.93V21H11V17.93C7.61 17.44 5 14.53 5 11H7C7 13.76 9.24 16 12 16C14.76 16 17 13.76 17 11H19Z"/>
+                    </svg>
+                </div>
+
+                <div id="voice-error-msg" class="error-msg"></div>
+
+            </div>
+
+            <div class="main-text" id="main-text-login">
+                <h1 class="login-headline-placeholder"></h1>
+            </div>
+
+            <div id="screen-initial" class="screen hidden">
+                <button class="btn-white" onclick="showLogin()" type="button">Entrar</button>
+            </div>
+
+            <div id="screen-login" class="screen">
+                <div id="dark-overlay" class="dark-overlay"></div> 
+
+                <div class="input-group">
+                    <label for="cpf">CPF</label>
+                    <input type="tel" id="cpf" maxlength="14" placeholder="000.000.000-00" autocomplete="off">
+                </div>
+
+                <div class="input-group" id="input-container-senha">
+                    <label for="senha">Senha</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="senha" placeholder="Digite sua senha">
+                        <div class="eye-icon" onclick="togglePassword()">
+                            <svg id="eye-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="login-error-msg" style="color: #ff4d4d; font-size: 0.9rem; text-align: right; margin-top: 5px; font-weight: 600; display: none; text-shadow: 0 1px 2px rgba(0,0,0,0.5);"></div>
+
+                <div class="options-row">
+                    <div class="toggle-wrapper" id="toggle-wrapper-id">
+                        <div class="popup-guide" id="popup-lembrar">
+                            <div class="popup-text">Antes de continuar, ative essa opção para facilitar seus próximos acessos.</div>
+                            <button class="btn-agora-nao" onclick="dismissLembrarPopup(event)">Agora não</button>
+                        </div>
+                        
+                        <span class="remember-label-text">Lembrar-me</span>
+                        <label class="switch">
+                            <input type="checkbox" id="lembrar" onchange="toggleRemember()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn-glass" type="button" id="btn-login" disabled onclick="submitLogin()">Entrar</button>
+                <button class="btn-forgot-pass" type="button">Esqueci minha senha</button>
+                <p class="login-by-text">by Fundação Banrisul de Previdência Complementar</p>
+            </div>
+
+            <div id="screen-welcome" class="white-bg-screen hidden" style="background: linear-gradient(180deg, #1e1c58 0%, #12103c 100%); color:white;">
+                 <div class="logo-container" style="margin-bottom: 50px;">
+                    <img src="logo.png" alt="Logo Fundação Banrisul">
+                </div>
+                <h1 style="font-size: 2.5rem;">Boas-vindas!</h1>
+                <p style="margin-top: 20px; font-size: 1.1rem; opacity: 0.8;">Acesso realizado com sucesso.</p>
+            </div>
+
+            <div id="screen-video-loader" class="white-bg-screen hidden">
+                <div class="video-loader-container">
+                    <video id="loader-video" playsinline muted></video>
+                </div>
+            </div>
+
+            <div id="screen-video-loader" class="white-bg-screen hidden">
+                <div class="video-loader-container">
+                    <video id="loader-video" playsinline muted></video>
+                </div>
+            </div>
+
+            <div id="screen-voice-success" class="white-bg-screen hidden">
+                <div class="header-white">
+                    <img src="logo2.png" alt="Logo Azul" class="logo-white">
+                </div>
+                
+                <div class="success-content">
+                    <div class="success-image-placeholder">
+                        <img src="Biometria-Facial-ok.png" alt="Rosto 3D" style="width: 100%; height: auto;">
+                    </div>
+
+                    <h2 class="success-title">Senha por voz criada</h2>
+                    <p class="success-subtitle">Sua senha por voz foi<br>criada com sucesso.</p>
+
+                    <button class="btn-teal" onclick="finishOnboarding()">Ir para o Aplicativo</button>
+                </div>
+            </div>
+
+            <div id="screen-onboarding" class="white-bg-screen hidden">
+                <div class="header-white">
+                    <img src="logo2.png" alt="Logo Azul" class="logo-white">
+                </div>
+                <div class="back-btn-container">
+                    <button class="btn-back" onclick="goBackToLogin()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+                <div class="title-onboarding">
+                    Gostaria de entrar no<br>
+                    APP <span class="highlight-purple">sem burocracia</span><br>
+                    de senha?
+                </div>
+                <button class="btn-dark-blue" onclick="goToChoice()">Sim</button>
+                <button class="btn-light-gray" onclick="fakeLoginSuccess()">Não</button>
+                <label class="checkbox-container">
+                    <input type="checkbox">
+                    <span class="checkmark"></span>
+                    Não perguntar novamente
+                </label>
+                <div class="footer-link" onclick="fakeLoginSuccess()">DEIXE PARA MAIS TARDE</div>
+            </div>
+
+            <div id="screen-choice" class="white-bg-screen hidden">
+                <div class="header-white">
+                    <img src="logo2.png" alt="Logo Azul" class="logo-white">
+                </div>
+                <div class="back-btn-container">
+                    <button class="btn-back" onclick="goBackToOnboardingFromChoice()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+                <div class="title-onboarding">
+                    Escolha a forma que<br>
+                    deseja <span class="highlight-purple">entrar no APP</span>
+                </div>
+                <button class="btn-dark-blue" onclick="goToFaceBiometry()">Biometria Facial</button>
+                <button class="btn-dark-blue" onclick="goToVoiceRecord()">Senha por voz</button>
+                
+                <div class="footer-link" onclick="fakeLoginSuccess()">DEIXE PARA MAIS TARDE</div>
+            </div>
+
+            <div id="screen-face-biometry" class="white-bg-screen hidden biometry-surface-animate">
+                <div class="back-btn-container" style="margin-top: 20px; justify-content: center; margin-bottom: 2rem;">
+                    <button class="btn-back" onclick="goBackFromFaceBiometry()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+
+                <div style="text-align: center; width: 100%;">
+                    <div class="biometry-title-box biometry-word-animate">Orientações</div>
+                </div>
+
+                <div style="width: 100%; padding: 0 1rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
+                    
+                    <div class="instruction-item">
+                        <div class="icon-space biometry-icon-animate">
+                            <img src="centralize.png" alt="Ícone Centralize Rosto">
+                        </div>
+                        <div class="instruction-text biometry-word-animate">Centralize o seu rosto<br>dentro do espaço.</div>
+                    </div>
+
+                    <div class="instruction-item">
+                        <div class="icon-space biometry-icon-animate">
+                            <img src="circulo-verde.png" alt="Ícone Câmera Verde">
+                        </div>
+                        <div class="instruction-text biometry-word-animate">Quando o circulo sinalizar em<br>verde você pode tirar a foto</div>
+                    </div>
+
+                    <div class="instruction-item">
+                        <div class="icon-space biometry-icon-animate">
+                            <img src="iluminado.png" alt="Ícone Iluminação">
+                        </div>
+                        <div class="instruction-text biometry-word-animate">Escolha um lugar bem iluminado.</div>
+                    </div>
+
+                    <div class="instruction-item">
+                        <div class="icon-space biometry-icon-animate">
+                            <img src="fundo-neutro.png" alt="Ícone Fundo Neutro">
+                        </div>
+                        <div class="instruction-text biometry-word-animate">Se posicione onde o fundo seja<br>neutro e com poucas informações</div>
+                    </div>
+
+                </div>
+
+                <button class="btn-dark-blue" style="margin-top: auto;" onclick="startFaceCamera()">Realizar a Biometria</button>
+            </div>
+
+            <div id="screen-face-camera" class="white-bg-screen hidden">
+                 <div class="back-btn-container" style="margin-top: 20px; justify-content: center; margin-bottom: 1rem;">
+                    <button class="btn-back" onclick="closeFaceCamera()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+
+                <div class="camera-wrapper">
+                    <div id="camera-frame" class="video-mask border-red">
+                        <video id="camera-feed" autoplay playsinline muted></video>
+                        <div class="scan-overlay"></div>
+                    </div>
+                </div>
+                
+                <div style="width: 100%; padding-bottom: 2rem;">
+                    <button class="btn-purple-light" onclick="toggleCameraFacingMode()">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                             <path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 11.5V13H9v2.5L5.5 12 9 8.5V11h6V8.5l3.5 3.5-3.5 3.5z" fill="white"/>
+                        </svg>
+                        Inverter câmera
+                    </button>
+                </div>
+            </div>
+            
+            <div id="screen-face-verification" class="white-bg-screen hidden">
+                <div style="text-align: center; width: 100%; margin-top: 50px;">
+                    <div class="biometry-title-box" style="margin-top:0;">Verificação Facial</div>
+                </div>
+
+                <div class="camera-wrapper">
+                    <div id="camera-frame-verify" class="video-mask border-processing">
+                        <video id="camera-feed-verify" autoplay playsinline muted></video>
+                        <div class="scan-overlay"></div>
+                    </div>
+                    <p id="verify-status-text" style="margin-top: 20px; color: #0b0c2b; opacity: 0.8;">Posicione o rosto...</p>
+                </div>
+            </div>
+
+            <div id="screen-voice-record" class="white-bg-screen hidden">
+                <div class="header-white">
+                    <img src="logo2.png" alt="Logo Azul" class="logo-white">
+                </div>
+                <div class="back-btn-container">
+                    <button class="btn-back" onclick="goBackToChoice()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+                <div class="title-onboarding">
+                    Grave uma frase de até<br>
+                    <span class="highlight-purple">3 segundos</span> que você irá<br>
+                    se lembrar depois.
+                </div>
+                <button id="btn-gravar" class="btn-dark-blue" onclick="startRecording()">
+                    <svg id="mic-icon" width="20" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14Z" fill="white"/>
+                        <path d="M19 11C19 14.53 16.39 17.44 13 17.93V21H11V17.93C7.61 17.44 5 14.53 5 11H7C7 13.76 9.24 16 12 16C14.76 16 17 13.76 17 11H19Z" fill="white"/>
+                    </svg>
+                    <span id="txt-gravar">Gravar</span>
+                </button>
+                <div class="footer-link" onclick="fakeLoginSuccess()">DEIXE PARA MAIS TARDE</div>
+            </div>
+
+            <div id="screen-voice-result" class="white-bg-screen hidden">
+                <div class="header-white">
+                    <img src="logo2.png" alt="Logo Azul" class="logo-white">
+                </div>
+                <div class="back-btn-container">
+                    <button class="btn-back" onclick="goBackToRecord()">
+                        <svg class="arrow-icon-back" width="14" height="22" viewBox="0 0 14 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.5 2L2.5 11L11.5 20" stroke="#0B0C2B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Voltar
+                    </button>
+                </div>
+                <div class="title-onboarding" style="margin-bottom: 2rem;">
+                    Confira o áudio<br>
+                    <span class="highlight-purple">gravado.</span>
+                </div>
+                <div class="transcription-card">
+                    <div class="transcription-label">Transcrição</div>
+                    <div class="transcription-text" id="text-result">"Aguardando processamento..."</div>
+                </div>
+                <div class="player-container">
+                    <div class="play-btn-circle" id="btn-play-pause">
+                        <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 5V19L19 12L8 5Z" fill="white"/>
+                        </svg>
+                        <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+                            <path d="M6 19H10V5H6V19ZM14 5V19H18V5H14Z" fill="white"/>
+                        </svg>
+                    </div>
+                    <div class="audio-waveform">
+                        <div class="audio-progress" id="audio-progress-bar"></div>
+                    </div>
+                    <div class="audio-time" id="audio-time-display">00:00</div>
+                </div>
+                <button class="btn-dark-blue" onclick="confirmVoiceRegistration()">Confirmar Áudio</button>
+                <button class="btn-light-gray" onclick="goBackToRecord()">Gravar Novamente</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Tela de Configurações -->
+    <div id="screen-settings" class="settings-screen">
+        <div class="settings-container">
+            <!-- Notificações -->
+            <div class="settings-section">
+                <h2 class="section-title">Notificações</h2>
+                
+                <div class="settings-item">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="receberNotificacoes" class="checkbox-custom" checked>
+                    </div>
+                    <label for="receberNotificacoes" class="settings-label">Receber notificações</label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="sonsVibracoes" class="checkbox-custom">
+                    </div>
+                    <label for="sonsVibracoes" class="settings-label">Sons e vibrações das notificações</label>
+                </div>
+            </div>
+
+            <!-- Segurança e Privacidade -->
+            <div class="settings-section">
+                <h2 class="section-title">Segurança e Privacidade</h2>
+
+                <div class="settings-item">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="biometriaFacial" class="checkbox-custom" checked>
+                    </div>
+                    <label for="biometriaFacial" class="settings-label">Entrar com biometria facial</label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="entrarDigital" class="checkbox-custom">
+                    </div>
+                    <label for="entrarDigital" class="settings-label">Entrar com digital</label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="entrarVoz" class="checkbox-custom">
+                    </div>
+                    <label for="entrarVoz" class="settings-label">Entrar com voz</label>
+                </div>
+            </div>
+
+            <!-- Suporte -->
+            <div class="support-section">
+                <h2 class="section-title">Suporte</h2>
+                
+                <p class="support-contact">
+                    Falar com suporte: <span class="support-phone">51 3210-9975</span>
+                </p>
+
+                <button class="btn-feedback" onclick="enviarFeedback()">Enviar feedback</button>
+            </div>
+        </div>
+
+        <!-- Botão Voltar -->
+        <button class="btn-back-settings" onclick="closeSettings()">
+            <div class="arrow-left"></div>
+            Voltar
+        </button>
+    </div>
+
+    <div class="header-container">
+        <div class="top-bar">
+            <div class="user-greeting">
+                <div class="menu-user-avatar" id="userAvatarHeader" style="width: 50px; height: 50px; border-radius: 50%; background-color: rgba(255, 255, 255, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white; overflow: hidden; position: relative;">
+                    <i class="fa-solid fa-user" id="defaultUserIconHeader"></i>
+                    <img id="userProfileImageHeader" style="display: none; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%; position: absolute; top: 0; left: 0;" alt="Perfil">
+                </div>
+                <div>
+                    <p>Seja bem-vindo</p>
+                    <h2>Gabriel Dorgan</h2>
+                </div>
+            </div>
+            <div class="bell-btn">
+                <i class="fa-regular fa-bell fa-lg"></i>
+            </div>
+        </div>
+        
+        <div class="salary-display">
+            <span class="label">CONTRACHEQUE LÍQUIDO</span>
+            <div class="salary-value"><span class="currency-symbol">R$</span> 15.350,<span class="cents">10</span></div>
+        </div>
+
+        <div class="action-group">
+            <a href="#" class="btn btn-white btn-full">
+                <span>Visualizar Completo</span>
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+            <a href="#" class="btn btn-outline btn-small">
+                <span>Saiba mais</span>
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+        </div>
+
+        <div class="reserve-balance-box">
+            <span class="reserve-label">SALDO DE RESERVA</span>
+            <span class="reserve-value"><span class="reserve-currency">R$</span> 1.535.010,<span class="cents">00</span></span>
+        </div>
+    </div>
+
+    <div class="content-body">
+        <div class="cards-grid">
+            <div class="card"><i class="fa-regular fa-clock card-icon"></i>Simulador de Contribuição Plano CD</div>
+            <div class="card"><i class="fa-regular fa-pen-to-square card-icon"></i>Atualização Cadastral</div>
+            <div class="card"><i class="fa-regular fa-clock card-icon"></i>Simulador de Contribuição Plano CD</div>
+            <div class="card"><i class="fa-regular fa-pen-to-square card-icon"></i>Atualização Cadastral</div>
+        </div>
+        <div class="services-list">
+            <h3>Mais Serviços</h3>
+            <a href="#" class="service-item">Empréstimo Fácil <i class="fa-solid fa-arrow-right"></i></a>
+            <a href="#" class="service-item">Seguros <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </div>
+
+    <div class="nav-wrapper">
+        <div class="nav-background" id="navBG"></div>
+        <nav class="nav-links-container">
+            <a href="#" class="nav-link" onclick="updateNav(this, 0)">
+                <img src="icon-dependentes.png" alt="" class="nav-icon-img">
+                Dependentes
+            </a>
+            <a href="#" class="nav-link active" onclick="updateNav(this, 1)">
+                <img src="icon-inicio.png" alt="" class="nav-icon-img">
+                Início
+            </a>
+            <a href="#" class="nav-link" onclick="updateNav(this, 2)">
+                <img src="icon-seguros.png" alt="" class="nav-icon-img">
+                Seguros
+            </a>
+            <a href="#" class="nav-link" onclick="updateNav(this, 3)">
+                <img src="icon-whatsapp.png" alt="" class="nav-icon-img">
+                WhatsApp
+            </a>
+        </nav>
+    </div>
+
+    <svg class="svg-defs">
+        <defs>
+            <clipPath id="gooey-up" clipPathUnits="objectBoundingBox">
+                <path id="curvePath" d="M0,1 L0,0.45 H0.35 C0.38,0.45 0.45,0.01 0.5,0.01 C0.55,0.01 0.62,0.45 0.65,0.45 H1 L1,1 Z"></path>
+            </clipPath>
+        </defs>
+    </svg>
+
+    <script>
+        // --- SELEÇÃO DE ELEMENTOS ---
+        const initialScreen = document.getElementById('screen-initial');
+        const loginScreen = document.getElementById('screen-login');
+        const onboardingScreen = document.getElementById('screen-onboarding');
+        const choiceScreen = document.getElementById('screen-choice');
+        const voiceScreen = document.getElementById('screen-voice-record');
+        const resultScreen = document.getElementById('screen-voice-result');
+        const successScreen = document.getElementById('screen-voice-success');
+        const secondAccessScreen = document.getElementById('screen-second-access');
+        const welcomeScreen = document.getElementById('screen-welcome');
+        const videoLoaderScreen = document.getElementById('screen-video-loader');
+        
+        // Seleção das telas de biometria
+        const faceBiometryScreen = document.getElementById('screen-face-biometry');
+        const faceCameraScreen = document.getElementById('screen-face-camera'); 
+        const faceVerificationScreen = document.getElementById('screen-face-verification'); 
+        
+        const mainText = document.querySelector('.main-text');
+        const cpfInput = document.getElementById('cpf');
+        const senhaInput = document.getElementById('senha');
+        const senhaContainer = document.getElementById('input-container-senha');
+        const loginBtn = document.getElementById('btn-login');
+        const rememberCheckbox = document.getElementById('lembrar');
+        
+        const btnGravar = document.getElementById('btn-gravar');
+        const txtGravar = document.getElementById('txt-gravar');
+        const textResult = document.getElementById('text-result');
+        const audioPlayback = document.getElementById('audio-playback');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const progressBar = document.getElementById('audio-progress-bar');
+        const timeDisplay = document.getElementById('audio-time-display');
+        
+        // --- ELEMENTOS DO POP-UP LEMBRAR ---
+        const popupGuide = document.getElementById('popup-lembrar');
+        const toggleWrapper = document.getElementById('toggle-wrapper-id');
+        const darkOverlay = document.getElementById('dark-overlay');
+        const loginLogo = document.querySelector('#header-login .logo-container');
+
+        // --- VARIÁVEIS GLOBAIS ---
+        let mediaRecorder;
+        let audioChunks = [];
+        let recognition;
+        let isRecording = false;
+        let registeredPhrase = ""; 
+        
+        let popupShownSession = false; // Controle para mostrar apenas uma vez
+        
+        // Variáveis da Câmera e IA
+        let cameraStream = null;
+        let cameraFacingMode = 'user'; 
+        let faceDetectionInterval = null;
+        let modelsLoaded = false;
+
+        // --- FUNÇÃO AUXILIAR: FORMATAÇÃO DE CPF ---
+        function formatCPF(cpf) {
+            let value = cpf.replace(/\D/g, "");
+            if (value.length > 11) value = value.slice(0, 11);
+            value = value.replace(/(\d{3})(\d)/, "$1.$2");
+            value = value.replace(/(\d{3})(\d)/, "$1.$2");
+            value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+            return value;
+        }
+
+        // --- FUNÇÃO AUXILIAR: CONVERSÃO DE NÚMEROS ---
+        function textToNumbers(text) {
+            const map = {
+                'zero': '0', 'um': '1', 'uma': '1', 'dois': '2', 'duas': '2', 'três': '3', 
+                'quatro': '4', 'cinco': '5', 'seis': '6', 'sete': '7', 'oito': '8', 
+                'nove': '9', 'dez': '10'
+            };
+            let lowerText = text.toLowerCase();
+            for (let word in map) {
+                let regex = new RegExp(`\\b${word}\\b`, 'gi');
+                lowerText = lowerText.replace(regex, map[word]);
+            }
+            return lowerText;
+        }
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = async function() {
+            // Obter referências dos elementos do DOM (agora que está carregado)
+            const cpfInputEl = document.getElementById('cpf');
+            const senhaInputEl = document.getElementById('senha');
+            const rememberCheckboxEl = document.getElementById('lembrar');
+            const loginBtnEl = document.getElementById('btn-login');
+            const senhaContainerEl = document.getElementById('input-container-senha');
+            
+            // Configurar event listeners do CPF e senha
+            cpfInputEl.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, "");
+                if (value.length > 11) value = value.slice(0, 11);
+                value = value.replace(/(\d{3})(\d)/, "$1.$2");
+                value = value.replace(/(\d{3})(\d)/, "$1.$2");
+                value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+                e.target.value = value;
+                if (rememberCheckboxEl.checked) localStorage.setItem('saved_cpf', e.target.value);
+                
+                // Validar login
+                const isPasswordHidden = senhaContainerEl.style.display === 'none';
+                const cpfValid = e.target.value.length === 14;
+                const passValid = senhaInputEl.value.length > 0;
+                loginBtnEl.disabled = isPasswordHidden ? !cpfValid : !(cpfValid && passValid);
+            });
+
+            senhaInputEl.addEventListener('input', function() {
+                // Validar login
+                const isPasswordHidden = senhaContainerEl.style.display === 'none';
+                const cpfValid = cpfInputEl.value.length === 14;
+                const passValid = senhaInputEl.value.length > 0;
+                loginBtnEl.disabled = isPasswordHidden ? !cpfValid : !(cpfValid && passValid);
+                
+                document.getElementById('login-error-msg').style.display = 'none';
+            });
+            
+            // Verificar PRIMEIRO se veio das configurações (antes de tudo)
+            const urlParams = new URLSearchParams(window.location.search);
+            const tipoCadastro = urlParams.get('cadastroBiometria');
+            
+            if (tipoCadastro) {
+                // Se veio das configurações, esconde tudo e vai direto
+                const savedCpf = localStorage.getItem('saved_cpf');
+                if (savedCpf) {
+                    cpfInput.value = formatCPF(savedCpf);
+                    
+                    // Esconder IMEDIATAMENTE a tela de login
+                    initialScreen.classList.add('hidden');
+                    loginScreen.classList.add('hidden');
+                    mainText.style.display = 'none';
+                    
+                    // Carregar modelos em background
+                    loadFaceAPIModels();
+                    
+                    // Ir direto para a tela apropriada
+                    if (tipoCadastro === 'facial') {
+                        faceBiometryScreen.classList.remove('hidden');
+                        faceBiometryScreen.classList.add('screen-visible');
+                        setTimeout(() => {
+                            animateFaceBiometryWords();
+                        }, 60);
+                    } else if (tipoCadastro === 'voz') {
+                        voiceScreen.classList.remove('hidden');
+                        voiceScreen.classList.add('screen-visible');
+                    }
+                    return; // Não executa o resto do onload
+                }
+            }
+            
+            // Fluxo normal de login
+            checkStorage();
+            await loadFaceAPIModels();
+            setupSenhaFocusListener();
+        }
+        
+        // --- LÓGICA DO POP-UP DE LEMBRAR-ME ---
+        function setupSenhaFocusListener() {
+            senhaInput.addEventListener('focus', function() {
+                if (loginLogo) {
+                    loginLogo.classList.add('logo-up');
+                }
+                // Só mostra se CPF preenchido, Lembrar não marcado e ainda não mostrou na sessão
+                if(cpfInput.value.length > 0 && !rememberCheckbox.checked && !popupShownSession) {
+                    showLembrarPopup();
+                }
+            });
+
+            senhaInput.addEventListener('blur', function() {
+                updateLoginLogoState();
+            });
+        }
+
+        function updateLoginLogoState() {
+            if (!loginLogo) return;
+            if (senhaContainer.style.display === 'none') {
+                loginLogo.classList.remove('logo-up');
+            } else {
+                loginLogo.classList.add('logo-up');
+            }
+        }
+
+        function showLembrarPopup() {
+            popupShownSession = true;
+            
+            // Remove o foco do input para o teclado não ficar por cima (opcional, mas visualmente melhor)
+            senhaInput.blur();
+            
+            // Ativa overlay
+            darkOverlay.classList.add('visible');
+            
+            // Traz o wrapper do switch para frente
+            toggleWrapper.classList.add('highlight-focus');
+            
+            // Mostra o balão
+            popupGuide.classList.add('visible');
+        }
+
+        function dismissLembrarPopup(event) {
+            if(event) event.stopPropagation(); // Impede clique de passar para o switch
+            
+            closeLembrarInterface();
+            
+            // Volta o foco para a senha
+            senhaInput.focus();
+        }
+        
+        function closeLembrarInterface() {
+             // Esconde overlay
+            darkOverlay.classList.remove('visible');
+            
+            // Reseta z-index do wrapper
+            toggleWrapper.classList.remove('highlight-focus');
+            
+            // Esconde balão
+            popupGuide.classList.remove('visible');
+        }
+
+        // Carrega os modelos do FaceAPI
+        async function loadFaceAPIModels() {
+            try {
+                // Carrega do repositório oficial (pode ser lento na 1ª vez)
+                const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+                await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+                modelsLoaded = true;
+                console.log("Modelos de IA carregados com sucesso.");
+            } catch (err) {
+                console.error("Erro ao carregar modelos:", err);
+                alert("Erro ao carregar IA de reconhecimento facial. Verifique sua conexão.");
+            }
+        }
+
+        function checkStorage() {
+            const shouldRemember = localStorage.getItem('remember_me');
+            const savedCPF = localStorage.getItem('saved_cpf');
+
+            if (shouldRemember === 'true' && savedCPF) {
+                cpfInput.value = formatCPF(savedCPF);
+                rememberCheckbox.checked = true;
+                senhaContainer.style.display = 'none';
+                showLogin();
+                loginBtn.disabled = false;
+            } else {
+                senhaContainer.style.display = 'flex';
+                loginBtn.disabled = true;
+            }
+
+            updateLoginLogoState();
+        }
+
+        function toggleRemember() {
+            // Se o toggle for clicado enquanto o overlay está ativo
+            if (darkOverlay.classList.contains('visible')) {
+                closeLembrarInterface();
+                // O checkbox muda naturalmente pelo clique, então só precisamos focar na senha
+                setTimeout(() => senhaInput.focus(), 100);
+            }
+
+            if (rememberCheckbox.checked) {
+                localStorage.setItem('remember_me', 'true');
+                if (cpfInput.value) {
+                    localStorage.setItem('saved_cpf', cpfInput.value);
+                }
+            } else {
+                localStorage.removeItem('remember_me');
+                localStorage.removeItem('saved_cpf');
+                localStorage.removeItem('saved_pass');
+                senhaContainer.style.display = 'flex';
+                validateLogin();
+            }
+
+            updateLoginLogoState();
+        }
+
+        // --- NAVEGAÇÃO ---
+        function showLogin() {
+            initialScreen.style.opacity = '0';
+            setTimeout(() => {
+                initialScreen.classList.add('hidden');
+                mainText.style.marginBottom = "1.5rem"; 
+                loginScreen.classList.remove('hidden');
+                loginScreen.classList.add('animate-up');
+                if(!cpfInput.value) cpfInput.focus();
+            }, 300);
+        }
+
+        function submitLogin() {
+            const cpfVal = cpfInput.value;
+            const cleanCpf = cpfVal.replace(/\D/g, "");
+            const senhaVal = senhaInput.value;
+
+            if (senhaContainer.style.display !== 'none') {
+                if (senhaVal.length > 0) {
+                    // Verifica se tem biometria facial registrada
+                    const faceDescriptor = localStorage.getItem('face_descriptor_' + cleanCpf);
+                    if (faceDescriptor) {
+                          loginScreen.classList.add('login-fade-out');
+                          startFaceVerification();
+                          return;
+                     }
+
+                    const voiceRegistered = localStorage.getItem('voice_reg_' + cleanCpf);
+                    const officialPassword = localStorage.getItem('voice_phrase_' + cleanCpf);
+
+                    if (!voiceRegistered) {
+                        loginScreen.classList.add('login-fade-out');
+                        loginScreen.classList.remove('login-fade-in');
+                        onboardingScreen.classList.remove('hidden');
+                        setTimeout(() => { onboardingScreen.classList.add('screen-visible'); }, 10);
+                    } else if (officialPassword && senhaVal.toLowerCase().trim() === officialPassword.trim()) {
+                        proceedToWelcome(cpfVal);
+                    } else {
+                        const errDiv = document.getElementById('login-error-msg');
+                        errDiv.innerText = 'Senha incorreta. Tente novamente.';
+                        errDiv.style.display = 'block';
+                    }
+                } else {
+                    alert("Digite a senha.");
+                }
+                return; 
+            }
+
+            // FLUXO SEM SENHA (só CPF preenchido)
+            // Verificar Biometria Facial
+            const faceDescriptor = localStorage.getItem('face_descriptor_' + cleanCpf);
+            if (faceDescriptor) {
+                loginScreen.classList.add('login-fade-out');
+                startFaceVerification();
+                return;
+            }
+
+            // Verificar Biometria de Voz
+            const voiceRegistered = localStorage.getItem('voice_reg_' + cleanCpf);
+            if (!voiceRegistered) {
+                loginScreen.classList.add('login-fade-out');
+                onboardingScreen.classList.remove('hidden');
+                setTimeout(() => { onboardingScreen.classList.add('screen-visible'); }, 10);
+            } else {
+                loginScreen.classList.add('login-fade-out');
+                secondAccessScreen.classList.remove('hidden');
+                secondAccessScreen.style.display = 'flex'; 
+            }
+        }
+
+        function proceedToWelcome(cpfVal, authMethod = 'password') {
+            if (rememberCheckbox.checked) {
+                localStorage.setItem('remember_me', 'true');
+                localStorage.setItem('saved_cpf', cpfVal);
+            } else {
+                // Salva o CPF temporariamente para carregar a imagem da biometria mesmo sem "Lembrar-me"
+                localStorage.setItem('saved_cpf', cpfVal);
+            }
+            
+            // Salvar método de autenticação usado
+            localStorage.setItem('last_auth_method', authMethod);
+            
+            // Garantir que telas intermediárias fechem
+            faceVerificationScreen.classList.remove('screen-visible');
+            setTimeout(() => { faceVerificationScreen.classList.add('hidden'); }, 300);
+            
+            loginScreen.classList.add('login-fade-out');
+            setTimeout(() => {
+                    // Mostra tela de loading com vídeo
+                    const loadingScreen = document.getElementById('loading-screen');
+                    loadingScreen.classList.remove('hidden');
+                    // Inicia reprodução do vídeo com looping 2 vezes
+                    playVideoAndRedirect();
+            }, 300);
+        }
+        
+        function fakeLoginSuccess() {
+             // Função obsoleta - redirecionando para a área logada
+             window.location.href = 'interno.html';
+        }
+
+        function goBackToLogin() {
+            onboardingScreen.classList.remove('screen-visible');
+            loginScreen.classList.remove('login-fade-out');
+            loginScreen.classList.add('login-fade-in');
+            setTimeout(() => { onboardingScreen.classList.add('hidden'); }, 500);
+        }
+
+        // Fluxo das Telas de Onboarding
+        function goToChoice() {
+            choiceScreen.classList.remove('hidden');
+            setTimeout(() => { choiceScreen.classList.add('screen-visible'); }, 10);
+        }
+
+        function goBackToOnboardingFromChoice() {
+            choiceScreen.classList.remove('screen-visible');
+            setTimeout(() => { choiceScreen.classList.add('hidden'); }, 500);
+        }
+
+        function goToVoiceRecord() {
+            voiceScreen.classList.remove('hidden');
+            setTimeout(() => { voiceScreen.classList.add('screen-visible'); }, 10);
+        }
+
+        function goBackToChoice() {
+            voiceScreen.classList.remove('screen-visible');
+            setTimeout(() => { voiceScreen.classList.add('hidden'); }, 500);
+        }
+
+        // --- NAVEGAÇÃO DA BIOMETRIA FACIAL ---
+        function goToFaceBiometry() {
+            if (!modelsLoaded) {
+                alert("Aguarde, carregando inteligência artificial...");
+                return;
+            }
+            faceBiometryScreen.classList.remove('hidden');
+            setTimeout(() => {
+                faceBiometryScreen.classList.add('screen-visible');
+                animateFaceBiometryWords();
+            }, 10);
+        }
+
+        function goBackFromFaceBiometry() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tipoCadastro = urlParams.get('cadastroBiometria');
+
+            if (tipoCadastro === 'facial') {
+                window.location.href = 'interno.html?openSettings=true';
+                return;
+            }
+
+            faceBiometryScreen.classList.remove('screen-visible');
+            setTimeout(() => { faceBiometryScreen.classList.add('hidden'); }, 500);
+        }
+
+        function animateFaceBiometryWords() {
+            faceBiometryScreen.classList.remove('animate');
+
+            const animatedWords = faceBiometryScreen.querySelectorAll('.biometry-word-animate');
+            const animatedIcons = faceBiometryScreen.querySelectorAll('.biometry-icon-animate');
+            if (!animatedWords || animatedWords.length === 0) return;
+
+            animatedWords.forEach((element) => {
+                element.classList.remove('animate');
+            });
+
+            animatedIcons.forEach((element) => {
+                element.classList.remove('animate');
+            });
+
+            setTimeout(() => {
+                faceBiometryScreen.classList.add('animate');
+            }, 30);
+
+            let delay = 80;
+            const delayIncrement = 100;
+
+            animatedIcons.forEach((element) => {
+                setTimeout(() => {
+                    element.classList.add('animate');
+                }, delay);
+                delay += delayIncrement;
+            });
+
+            animatedWords.forEach((element) => {
+                setTimeout(() => {
+                    element.classList.add('animate');
+                }, delay);
+                delay += delayIncrement;
+            });
+        }
+
+        // --- LÓGICA DA CÂMERA DE BIOMETRIA (CADASTRO) ---
+        function startFaceCamera() {
+            faceBiometryScreen.classList.remove('screen-visible');
+            setTimeout(() => { faceBiometryScreen.classList.add('hidden'); }, 500);
+            
+            faceCameraScreen.classList.remove('hidden');
+            setTimeout(() => { faceCameraScreen.classList.add('screen-visible'); }, 10);
+            
+            initCamera('camera-feed');
+        }
+
+        function closeFaceCamera() {
+            stopCamera();
+            faceCameraScreen.classList.remove('screen-visible');
+            setTimeout(() => { faceCameraScreen.classList.add('hidden'); }, 500);
+            
+            // Volta para a tela de escolha
+            choiceScreen.classList.remove('hidden');
+            setTimeout(() => { choiceScreen.classList.add('screen-visible'); }, 10);
+        }
+
+        // --- LÓGICA DE VERIFICAÇÃO FACIAL (LOGIN REAL) ---
+        function startFaceVerification() {
+            if (!modelsLoaded) {
+                alert("Aguarde, carregando inteligência artificial...");
+                return;
+            }
+            // Mostra tela de verificação
+            faceVerificationScreen.classList.remove('hidden');
+            setTimeout(() => { faceVerificationScreen.classList.add('screen-visible'); }, 10);
+            
+            initCamera('camera-feed-verify');
+            performRealVerification();
+        }
+
+        async function performRealVerification() {
+            const video = document.getElementById('camera-feed-verify');
+            const frame = document.getElementById('camera-frame-verify');
+            const statusText = document.getElementById('verify-status-text');
+            const currentCpf = cpfInput.value.replace(/\D/g, "");
+            
+            // Recupera o descritor salvo (array puro)
+            const savedDescriptorJson = localStorage.getItem('face_descriptor_' + currentCpf);
+            
+            if (!savedDescriptorJson) {
+                alert("Erro: Biometria não encontrada para este CPF.");
+                stopCamera();
+                return;
+            }
+
+            // Converte de volta para Float32Array para a lib poder comparar
+            const savedDescriptor = new Float32Array(Object.values(JSON.parse(savedDescriptorJson)));
+            
+            let attempts = 0;
+            const maxAttempts = 50; // Tenta por aprox. 5-10 segundos
+
+            const verifyInterval = setInterval(async () => {
+                attempts++;
+                if (attempts > maxAttempts) {
+                    clearInterval(verifyInterval);
+                    statusText.innerText = "Não reconhecido. Tente novamente.";
+                    frame.classList.remove('border-processing');
+                    frame.classList.add('border-red');
+                    setTimeout(() => {
+                          stopCamera();
+                          // Voltar para login
+                          faceVerificationScreen.classList.remove('screen-visible');
+                          setTimeout(() => { faceVerificationScreen.classList.add('hidden'); }, 300);
+                          loginScreen.classList.remove('login-fade-out');
+                    }, 2000);
+                    return;
+                }
+
+                // Detecta rosto atual
+                const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
+
+                if (detection) {
+                    // Compara distância Euclidiana
+                    const distance = faceapi.euclideanDistance(savedDescriptor, detection.descriptor);
+                    
+                    // Distância menor que 0.5 geralmente é a mesma pessoa
+                    if (distance < 0.5) {
+                        clearInterval(verifyInterval);
+                        statusText.innerText = "Identidade Confirmada!";
+                        frame.classList.remove('border-processing');
+                        frame.classList.add('border-green');
+                        
+                        setTimeout(() => {
+                            stopCamera();
+                            proceedToWelcome(cpfInput.value, 'facial');
+                        }, 1000);
+                    }
+                }
+            }, 200);
+        }
+
+        // --- FUNÇÕES GERAIS DE CÂMERA ---
+        function initCamera(videoId = 'camera-feed') {
+            const video = document.getElementById(videoId);
+            const constraints = {
+                video: { facingMode: cameraFacingMode }
+            };
+
+            // Resetar estados se for cadastro
+            if(videoId === 'camera-feed') resetFaceDetectionState();
+
+            navigator.mediaDevices.getUserMedia(constraints)
+                .then(stream => {
+                    cameraStream = stream;
+                    video.srcObject = stream;
+                    // Se for cadastro, inicia a detecção para habilitar o botão
+                    if(videoId === 'camera-feed') startFaceDetectionLoopForCapture();
+                })
+                .catch(err => {
+                    alert("Erro ao acessar a câmera: " + err);
+                });
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            if (faceDetectionInterval) clearInterval(faceDetectionInterval);
+        }
+
+        function toggleCameraFacingMode() {
+            cameraFacingMode = (cameraFacingMode === 'user') ? 'environment' : 'user';
+            stopCamera();
+            // Verifica qual tela está ativa para reiniciar a câmera correta
+            if (faceCameraScreen.classList.contains('screen-visible')) {
+                initCamera('camera-feed');
+            }
+        }
+
+        // Loop de detecção e captura automática quando rosto é detectado (CADASTRO)
+        function startFaceDetectionLoopForCapture() {
+            const video = document.getElementById('camera-feed');
+            const frame = document.getElementById('camera-frame');
+            let captureTriggered = false;
+
+            resetFaceDetectionState();
+
+            faceDetectionInterval = setInterval(async () => {
+                if(video.paused || video.ended || !modelsLoaded) return;
+
+                const detection = await faceapi.detectSingleFace(video);
+                
+                if (detection) {
+                    if(frame) {
+                        frame.classList.remove('border-red');
+                        frame.classList.add('border-green');
+                    }
+                    // Captura automaticamente quando rosto é detectado
+                    if (!captureTriggered) {
+                        captureTriggered = true;
+                        clearInterval(faceDetectionInterval);
+                        setTimeout(() => capturePhoto(), 300);
+                    }
+                } else {
+                    if(frame) {
+                        frame.classList.remove('border-green');
+                        frame.classList.add('border-red');
+                    }
+                    captureTriggered = false;
+                }
+            }, 500);
+        }
+
+        function resetFaceDetectionState() {
+             const frame = document.getElementById('camera-frame');
+             if(frame) {
+                 frame.classList.remove('border-green');
+                 frame.classList.add('border-red');
+             }
+        }
+
+        // CAPTURA E SALVA O DESCRITOR REAL
+        async function capturePhoto() {
+            const video = document.getElementById('camera-feed');
+            
+            // Pausa detecção para processar
+            if (faceDetectionInterval) clearInterval(faceDetectionInterval);
+
+            // Tenta obter o descritor final com alta precisão
+            const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
+
+            if (!detection) {
+                alert("Rosto não detectado no momento da captura. Tente novamente.");
+                startFaceDetectionLoopForCapture(); // Reinicia
+                return;
+            }
+
+            // SALVA O ARRAY DE NÚMEROS (DESCRITOR) NO LOCALSTORAGE
+            const currentCpf = cpfInput.value.replace(/\D/g, "");
+            
+            // Verificar se veio das configurações para remover método anterior
+            const urlParams = new URLSearchParams(window.location.search);
+            const tipoCadastro = urlParams.get('cadastroBiometria');
+            if (tipoCadastro === 'facial') {
+                // Remover cadastro de voz anterior
+                localStorage.removeItem('voice_reg_' + currentCpf);
+                localStorage.removeItem('voice_phrase_' + currentCpf);
+                // Atualizar método de autenticação para facial
+                localStorage.setItem('last_auth_method', 'facial');
+            }
+            
+            // Precisamos converter o Float32Array para array normal para salvar em JSON
+            const descriptorArray = Object.values(detection.descriptor);
+            localStorage.setItem('face_descriptor_' + currentCpf, JSON.stringify(descriptorArray));
+            
+            // Marca flag simples de existência
+            localStorage.setItem('face_reg_' + currentCpf, 'true');
+
+            // CAPTURA A IMAGEM DA CÂMERA E SALVA EM LOCALSTORAGE (ANTES DE PARAR A CÂMERA!)
+            captureVideoFrame(video, currentCpf);
+            
+            // Atualiza a imagem de perfil imediatamente após capturar
+            updateProfileImage(cpfInput.value);
+            
+            // Para a câmera DEPOIS de capturar a imagem
+            stopCamera();
+
+            // Fluxo de sucesso visual
+            faceCameraScreen.classList.remove('screen-visible');
+            setTimeout(() => { faceCameraScreen.classList.add('hidden'); }, 500);
+            
+            successScreen.querySelector('.success-title').innerText = "Biometria realizada";
+            successScreen.querySelector('.success-subtitle').innerText = "Seu rosto foi cadastrado com sucesso.";
+            
+            const successImg = successScreen.querySelector('.success-image-placeholder img');
+            successImg.src = "Biometria-Facial-ok.png"; 
+
+            successScreen.classList.remove('hidden');
+            setTimeout(() => { successScreen.classList.add('screen-visible'); }, 10);
+        }
+
+        // FUNÇÃO PARA CAPTURAR E SALVAR A IMAGEM DO VÍDEO
+        function captureVideoFrame(video, cpf) {
+            const canvas = document.createElement('canvas');
+            // Garante que o canvas tenha as dimensões corretas do vídeo
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const context = canvas.getContext('2d');
+            
+            // Desenha o frame atual do vídeo no canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Converte para base64 com boa qualidade
+            const imageData = canvas.toDataURL('image/jpeg', 0.95);
+            
+            // Salva no localStorage
+            localStorage.setItem('biometry_image_' + cpf, imageData);
+            
+            console.log('Imagem de biometria capturada e salva com sucesso');
+        }
+        
+        // Função auxiliar para atualizar a imagem de perfil no header
+        function updateProfileImage(cpf) {
+            const cleanCpf = cpf.replace(/\D/g, '');
+            const biometryImage = localStorage.getItem('biometry_image_' + cleanCpf);
+            console.log('Atualizando imagem de perfil para CPF:', cleanCpf);
+            if (biometryImage) {
+                const profileImg = document.getElementById('userProfileImageHeader');
+                const defaultIcon = document.getElementById('defaultUserIconHeader');
+                if (profileImg && defaultIcon) {
+                    profileImg.src = biometryImage;
+                    profileImg.style.display = 'block';
+                    defaultIcon.style.display = 'none';
+                    console.log('Imagem de perfil atualizada com sucesso');
+                }
+            }
+        }
+        // --------------------------------------------------------
+
+        function goBackToRecord() {
+            audioPlayback.pause();
+            audioPlayback.currentTime = 0;
+            resetPlayerUI();
+            resultScreen.classList.remove('screen-visible');
+            setTimeout(() => { resultScreen.classList.add('hidden'); }, 500);
+        }
+
+        function finishOnboarding() {
+            successScreen.classList.remove('screen-visible');
+            successScreen.classList.add('hidden');
+            
+            // Verificar se veio das configurações
+            const urlParams = new URLSearchParams(window.location.search);
+            const tipoCadastro = urlParams.get('cadastroBiometria');
+            
+            if (tipoCadastro) {
+                // Se veio das configurações, voltar direto para interno.html
+                window.location.href = 'interno.html';
+            } else {
+                // Se é primeiro acesso, mostra tela de loading com vídeo
+                const loadingScreen = document.getElementById('loading-screen');
+                loadingScreen.classList.remove('hidden');
+                // Inicia reprodução do vídeo com looping 2 vezes
+                playVideoAndRedirect();
+            }
+        }
+
+        function switchToTypePassword() {
+            secondAccessScreen.classList.add('hidden');
+            loginScreen.classList.remove('login-fade-out');
+            loginScreen.classList.add('login-fade-in');
+            senhaContainer.style.display = 'flex';
+            senhaInput.value = ''; 
+            senhaInput.focus();
+            validateLogin();
+        }
+
+        // --- LÓGICA DE GRAVAÇÃO ---
+        function startRecording() {
+            if (isRecording) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert("Navegador sem suporte ao microfone.");
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    isRecording = true;
+                    btnGravar.classList.add('recording');
+                    txtGravar.innerText = "Gravando...";
+                    
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        audioPlayback.src = URL.createObjectURL(audioBlob);
+                    };
+
+                    mediaRecorder.start();
+
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    if (SpeechRecognition) {
+                        recognition = new SpeechRecognition();
+                        recognition.lang = 'pt-BR';
+                        recognition.onresult = (event) => {
+                            let transcript = event.results[0][0].transcript;
+                            transcript = textToNumbers(transcript);
+                            transcript = transcript.replace(/\s+/g, '');
+                            textResult.innerText = `"${transcript}"`;
+                            registeredPhrase = transcript; 
+                        };
+                        recognition.start();
+                    }
+
+                    setTimeout(() => { stopRecordingAndShowResult(); }, 3500);
+                })
+                .catch(err => alert("Permissão de microfone negada."));
+        }
+
+        function stopRecordingAndShowResult() {
+            if (!isRecording) return;
+            isRecording = false;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+            if (recognition) recognition.stop();
+            btnGravar.classList.remove('recording');
+            txtGravar.innerText = "Gravar";
+            resultScreen.classList.remove('hidden');
+            setTimeout(() => { resultScreen.classList.add('screen-visible'); }, 10);
+        }
+
+        function confirmVoiceRegistration() {
+            const currentCpf = cpfInput.value.replace(/\D/g, "");
+            if (currentCpf && registeredPhrase) {
+                // Verificar se veio das configurações para remover método anterior
+                const urlParams = new URLSearchParams(window.location.search);
+                const tipoCadastro = urlParams.get('cadastroBiometria');
+                if (tipoCadastro === 'voz') {
+                    // Remover cadastro de biometria facial anterior
+                    localStorage.removeItem('face_descriptor_' + currentCpf);
+                    localStorage.removeItem('face_reg_' + currentCpf);
+                    localStorage.removeItem('biometry_image_' + currentCpf);
+                    // Atualizar método de autenticação para voz
+                    localStorage.setItem('last_auth_method', 'voice');
+                }
+                
+                localStorage.setItem('voice_reg_' + currentCpf, 'true');
+                localStorage.setItem('voice_phrase_' + currentCpf, registeredPhrase.toLowerCase());
+                
+                resultScreen.classList.remove('screen-visible');
+                resultScreen.classList.add('hidden');
+                
+                // Restaura textos originais da tela de sucesso para Voz
+                successScreen.querySelector('.success-title').innerText = "Senha por voz criada";
+                successScreen.querySelector('.success-subtitle').innerHTML = "Sua senha por voz foi<br>criada com sucesso.";
+                
+                // Restaura a imagem original de voz (caso o usuário volte)
+                const successImg = successScreen.querySelector('.success-image-placeholder img');
+                successImg.src = "voz-confirmada.png";
+
+                successScreen.classList.remove('hidden');
+                setTimeout(() => { successScreen.classList.add('screen-visible'); }, 10);
+            }
+        }
+
+        // --- LÓGICA DE AUTENTICAÇÃO ---
+        function startAuthRecording() {
+            const btnMic = document.getElementById('btn-mic-auth');
+            const errorMsg = document.getElementById('voice-error-msg');
+            const currentCpf = cpfInput.value.replace(/\D/g, "");
+            const savedPhrase = localStorage.getItem('voice_phrase_' + currentCpf);
+
+            errorMsg.innerText = "";
+            btnMic.classList.add('listening');
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognition) {
+                const authRecognition = new SpeechRecognition();
+                authRecognition.lang = 'pt-BR';
+                authRecognition.onresult = (event) => {
+                    btnMic.classList.remove('listening');
+                    let spokenPhrase = event.results[0][0].transcript.toLowerCase();
+                    spokenPhrase = textToNumbers(spokenPhrase).replace(/\s+/g, '');
+                    
+                    if (savedPhrase && (spokenPhrase.includes(savedPhrase) || savedPhrase.includes(spokenPhrase))) {
+                        // Salvar que o login foi feito por voz
+                        localStorage.setItem('last_auth_method', 'voice');
+                        localStorage.setItem('saved_cpf', cpfInput.value);
+                        
+                        secondAccessScreen.classList.add('hidden');
+                        // Mostra tela de loading com vídeo
+                        const loadingScreen = document.getElementById('loading-screen');
+                        loadingScreen.classList.remove('hidden');
+                        // Inicia reprodução do vídeo com looping 2 vezes
+                        playVideoAndRedirect();
+                    } else {
+                        errorMsg.innerText = "Senha incorreta, tente novamente.";
+                    }
+                };
+                authRecognition.onerror = () => {
+                    btnMic.classList.remove('listening');
+                    errorMsg.innerText = "Não entendi. Tente novamente.";
+                };
+                authRecognition.start();
+            }
+        }
+
+        // --- UTILS ---
+        audioPlayback.ontimeupdate = () => {
+            if(audioPlayback.duration) {
+                const percent = (audioPlayback.currentTime / audioPlayback.duration) * 100;
+                progressBar.style.width = `${percent}%`;
+                const s = Math.floor(audioPlayback.currentTime % 60);
+                const m = Math.floor(audioPlayback.currentTime / 60);
+                timeDisplay.innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            }
+        };
+
+        function resetPlayerUI() {
+            iconPlay.style.display = 'block';
+            iconPause.style.display = 'none';
+            progressBar.style.width = '0%';
+            timeDisplay.innerText = "00:00";
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (audioPlayback.paused) { audioPlayback.play(); iconPlay.style.display = 'none'; iconPause.style.display = 'block'; }
+            else { audioPlayback.pause(); iconPlay.style.display = 'block'; iconPause.style.display = 'none'; }
+        });
+
+        function togglePassword() {
+            const eyeSvg = document.getElementById('eye-svg');
+            const pathVisible = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+            const pathHidden = '<path d="M11.83 9L15 12.17V12c0-1.66-1.34-3-3-3h-.17zm-4.3.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm-2.53 6.35L4.27 17C2.48 15.5 1.13 13.56 1 12c1.73-4.39 6-7.5 11-7.5 1.55 0 3.03.3 4.38.84l.42-.42L19.73 2 21 3.27 3.27 21 2 19.73l3-3.58zM12 7c1.1 0 2 .9 2 2 0 .37-.1.7-.28.98l-3.7-3.7C10.7 6.1 11.33 6 12 6z"/>';
+            if (senhaInput.type === 'password') { senhaInput.type = 'text'; eyeSvg.innerHTML = pathHidden; } 
+            else { senhaInput.type = 'password'; eyeSvg.innerHTML = pathVisible; }
+        }
+
+        function validateLogin() {
+            const isPasswordHidden = senhaContainer.style.display === 'none';
+            const cpfValid = cpfInput.value.length === 14;
+            const passValid = senhaInput.value.length > 0;
+            loginBtn.disabled = isPasswordHidden ? !cpfValid : !(cpfValid && passValid);
+        }
+
+        const curvePath = document.getElementById('curvePath');
+        const links = document.querySelectorAll('.nav-link');
+
+        function getPath(index) {
+            const total = links.length;
+            const step = 1 / total;
+            const center = (step * index) + (step / 2);
+            
+            const m = 0.18; 
+            const topY = 0.02; 
+            const baseLineY = 0.25; 
+            
+            const p1 = center - m;
+            const p2 = center;
+            const p3 = center + m;
+
+            return `M0,1 L0,${baseLineY} H${p1.toFixed(3)} 
+                    C${(p1 + 0.08).toFixed(3)},${baseLineY} ${(p2 - 0.08).toFixed(3)},${topY} ${p2.toFixed(3)},${topY} 
+                    C${(p2 + 0.08).toFixed(3)},${topY} ${(p3 - 0.08).toFixed(3)},${baseLineY} ${p3.toFixed(3)},${baseLineY} 
+                    H1 L1,1 Z`;
+        }
+
+        function updateNav(el, index) {
+            links.forEach(link => link.classList.remove('active'));
+            el.classList.add('active');
+            const targetPath = getPath(index);
+            const currentPath = curvePath.getAttribute('d');
+            if (!currentPath) {
+                curvePath.setAttribute('d', targetPath);
+                return;
+            }
+            const animate = document.createElementNS("http://www.w3.org/2000/svg", "animate");
+            animate.setAttribute("attributeName", "d");
+            animate.setAttribute("dur", "0.4s");
+            animate.setAttribute("values", currentPath + ";" + targetPath);
+            animate.setAttribute("fill", "freeze");
+            animate.setAttribute("calcMode", "spline");
+            animate.setAttribute("keySplines", "0.4 0 0.2 1");
+            curvePath.innerHTML = "";
+            curvePath.appendChild(animate);
+            animate.beginElement();
+            setTimeout(() => { curvePath.setAttribute('d', targetPath); }, 400);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const activeLink = document.querySelector('.nav-link.active');
+            const linksArray = Array.from(links);
+            const index = linksArray.indexOf(activeLink);
+            curvePath.setAttribute('d', getPath(index));
+
+            // Carregar foto de perfil da biometria no header
+            const savedCpf = localStorage.getItem('saved_cpf');
+            if (savedCpf) {
+                const cleanCpf = savedCpf.replace(/\D/g, '');
+                const biometryImage = localStorage.getItem('biometry_image_' + cleanCpf);
+                console.log('Tentando carregar imagem de biometria para CPF:', cleanCpf);
+                console.log('Imagem encontrada:', biometryImage ? 'SIM' : 'NÃO');
+                if (biometryImage) {
+                    const profileImg = document.getElementById('userProfileImageHeader');
+                    const defaultIcon = document.getElementById('defaultUserIconHeader');
+                    if (profileImg && defaultIcon) {
+                        profileImg.src = biometryImage;
+                        profileImg.style.display = 'block';
+                        defaultIcon.style.display = 'none';
+                        console.log('Imagem de perfil carregada com sucesso no header');
+                    }
+                }
+            }
+        });
+
+        // Controle da tela de carregamento com vídeo
+        let playCount = 0;
+        const loadingVideo = document.getElementById('loading-video');
+        const loadingScreen = document.getElementById('loading-screen');
+
+        function playVideoAndRedirect() {
+            playCount = 0; // Reset do contador
+            if (loadingVideo) {
+                console.log('Iniciando vídeo de carregamento');
+                loadingVideo.currentTime = 0;
+                loadingVideo.load(); // Força recarregar o vídeo
+                const playPromise = loadingVideo.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        console.log('Vídeo iniciado com sucesso');
+                    }).catch(err => {
+                        console.error('Erro ao reproduzir vídeo:', err);
+                    });
+                }
+            }
+        }
+
+        if (loadingVideo) {
+            // Eventos de debug
+            loadingVideo.addEventListener('loadeddata', function() {
+                console.log('Vídeo carregado com sucesso');
+            });
+
+            loadingVideo.addEventListener('error', function(e) {
+                console.error('Erro ao carregar vídeo:', e);
+            });
+
+            loadingVideo.addEventListener('ended', function() {
+                playCount++;
+                console.log('Vídeo terminou. Contagem:', playCount);
+                if (playCount < 2) {
+                    // Reproduz novamente se ainda não completou 2 loops
+                    loadingVideo.currentTime = 0;
+                    loadingVideo.play();
+                } else {
+                    // Após 2 loops, redireciona para a tela interna
+                    console.log('Redirecionando para interno.html');
+                    window.location.href = 'interno.html';
+                }
+            });
+        }
+
+        // --- FUNÇÕES DE CONFIGURAÇÕES ---
+        function openSettings() {
+            const settingsScreen = document.getElementById('screen-settings');
+            if (settingsScreen) {
+                settingsScreen.classList.add('visible');
+            }
+        }
+
+        function closeSettings() {
+            const settingsScreen = document.getElementById('screen-settings');
+            if (settingsScreen) {
+                settingsScreen.classList.remove('visible');
+            }
+        }
+
+        function enviarFeedback() {
+            alert('Funcionalidade de enviar feedback em desenvolvimento');
+        }
+
+        // Inicializar checkboxes de configurações
+        function initSettingsCheckboxes() {
+            const checkboxesConfig = document.querySelectorAll('.checkbox-custom');
+            checkboxesConfig.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    localStorage.setItem('config_' + this.id, this.checked);
+                });
+
+                // Carregar estado salvo
+                const savedState = localStorage.getItem('config_' + checkbox.id);
+                if (savedState !== null) {
+                    checkbox.checked = savedState === 'true';
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const activeLink = document.querySelector('.nav-link.active');
+            const linksArray = Array.from(links);
+            const index = linksArray.indexOf(activeLink);
+            curvePath.setAttribute('d', getPath(index));
+
+            // Carregar foto de perfil da biometria no header
+            const savedCpf = localStorage.getItem('saved_cpf');
+            if (savedCpf) {
+                const cleanCpf = savedCpf.replace(/\D/g, '');
+                const biometryImage = localStorage.getItem('biometry_image_' + cleanCpf);
+                console.log('Tentando carregar imagem de biometria para CPF:', cleanCpf);
+                console.log('Imagem encontrada:', biometryImage ? 'SIM' : 'NÃO');
+                if (biometryImage) {
+                    const profileImg = document.getElementById('userProfileImageHeader');
+                    const defaultIcon = document.getElementById('defaultUserIconHeader');
+                    if (profileImg && defaultIcon) {
+                        profileImg.src = biometryImage;
+                        profileImg.style.display = 'block';
+                        defaultIcon.style.display = 'none';
+                        console.log('Imagem de perfil carregada com sucesso no header');
+                    }
+                }
+            }
+            
+            // Inicializar configurações
+            initSettingsCheckboxes();
+        });
+
+        // ===== FUNÇÕES DE ACESSIBILIDADE =====
+        function toggleAccessibilityButton(event) {
+            const button = event.currentTarget;
+            button.classList.toggle('active');
+        }
+        
+        function accessibilityAction1(event) {
+            toggleVoiceGuide();
+        }
+
+        function accessibilityAction2(event) {
+            toggleAccessibilityButton(event);
+        }
+
+        function accessibilityAction4(event) {
+            toggleAccessibilityButton(event);
+            openFontSizeModal();
+        }
+
+        // ===== FUNÇÕES DE GUIA POR VOZ =====
+        const VOICE_GUIDE_STORAGE_KEY = 'voiceGuideEnabled';
+        let voiceGuideActive = false;
+        let cachedPtBrVoice = null;
+
+        function getVoiceGuideButton() {
+            return document.querySelector('.accessibility-btn[onclick*="accessibilityAction1"]');
+        }
+
+        function setVoiceGuideButtonState() {
+            const guideButton = getVoiceGuideButton();
+            if (!guideButton) return;
+            guideButton.classList.toggle('active', voiceGuideActive);
+        }
+
+        function saveVoiceGuideState() {
+            localStorage.setItem(VOICE_GUIDE_STORAGE_KEY, voiceGuideActive ? 'true' : 'false');
+        }
+
+        function initializeVoiceGuideState() {
+            const rememberEnabled = localStorage.getItem('remember_me') === 'true';
+            const savedState = localStorage.getItem(VOICE_GUIDE_STORAGE_KEY) === 'true';
+
+            voiceGuideActive = rememberEnabled && savedState;
+            if (voiceGuideActive) {
+                enableVoiceGuide();
+            } else {
+                disableVoiceGuide();
+            }
+            setVoiceGuideButtonState();
+        }
+
+        function bindVoiceGuideAnnouncement(element, getText) {
+            if (!element || element.dataset.voiceGuideBound === 'true') return;
+
+            const announce = () => {
+                if (!voiceGuideActive) return;
+                const text = typeof getText === 'function' ? getText(element) : getText;
+                const normalizedText = (text || '').replace(/\s+/g, ' ').trim();
+                if (normalizedText) speak(normalizedText);
+            };
+
+            element.addEventListener('mouseenter', announce);
+            element.addEventListener('focus', announce);
+            element.dataset.voiceGuideBound = 'true';
+        }
+
+        function toggleVoiceGuide(forceState = null, options = { announce: true }) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !voiceGuideActive;
+            voiceGuideActive = nextState;
+            saveVoiceGuideState();
+            setVoiceGuideButtonState();
+
+            if (voiceGuideActive) {
+                enableVoiceGuide();
+                if (options.announce) speak('Guia por voz ativado');
+            } else {
+                disableVoiceGuide();
+                if (options.announce) speak('Guia por voz desativado');
+            }
+        }
+
+        function enableVoiceGuide() {
+            const loginBtn = document.getElementById('btn-login');
+            if (loginBtn) {
+                bindVoiceGuideAnnouncement(loginBtn, 'Entrar');
+            }
+
+            const forgotBtn = document.querySelector('.btn-forgot-pass');
+            if (forgotBtn) {
+                bindVoiceGuideAnnouncement(forgotBtn, 'Esqueci minha senha');
+            }
+
+            const backBtn = document.querySelector('.btn-voltar-center');
+            if (backBtn) {
+                bindVoiceGuideAnnouncement(backBtn, 'Voltar');
+            }
+
+            const cpfField = document.getElementById('cpf');
+            if (cpfField) {
+                bindVoiceGuideAnnouncement(cpfField, 'Campo CPF');
+            }
+
+            const senhaField = document.getElementById('senha');
+            if (senhaField) {
+                bindVoiceGuideAnnouncement(senhaField, 'Campo senha');
+            }
+
+            const lembrar = document.getElementById('lembrar');
+            if (lembrar) {
+                bindVoiceGuideAnnouncement(lembrar, 'Lembrar-me');
+            }
+        }
+
+        function disableVoiceGuide() {
+            voiceGuideActive = false;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function getPreferredPtBrVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return null;
+
+            const preferredVoiceNameHints = [
+                'Microsoft Francisca',
+                'Google português do Brasil',
+                'Google português brasileiro',
+                'Luciana',
+                'pt-BR'
+            ];
+
+            for (const hint of preferredVoiceNameHints) {
+                const exact = voices.find(v => (v.lang || '').toLowerCase().startsWith('pt-br') && (v.name || '').toLowerCase().includes(hint.toLowerCase()));
+                if (exact) return exact;
+            }
+
+            const anyPtBr = voices.find(v => (v.lang || '').toLowerCase().startsWith('pt-br'));
+            if (anyPtBr) return anyPtBr;
+
+            return voices.find(v => (v.lang || '').toLowerCase().startsWith('pt')) || voices[0];
+        }
+
+        function normalizeTextForSpeech(text) {
+            return String(text || '')
+                .replace(/\s+/g, ' ')
+                .replace(/[|]/g, ', ')
+                .replace(/[&]/g, ' e ')
+                .replace(/\//g, ' barra ')
+                .trim();
+        }
+
+        function splitTextForSpeech(text, maxLen = 140) {
+            const parts = text
+                .split(/(?<=[\.,;:!?])\s+/)
+                .map(part => part.trim())
+                .filter(Boolean);
+
+            const chunks = [];
+            let current = '';
+
+            parts.forEach(part => {
+                if ((current + ' ' + part).trim().length <= maxLen) {
+                    current = (current ? `${current} ${part}` : part).trim();
+                } else {
+                    if (current) chunks.push(current);
+                    if (part.length <= maxLen) {
+                        current = part;
+                    } else {
+                        const words = part.split(' ');
+                        let chunk = '';
+                        words.forEach(word => {
+                            if ((chunk + ' ' + word).trim().length <= maxLen) {
+                                chunk = (chunk ? `${chunk} ${word}` : word).trim();
+                            } else {
+                                if (chunk) chunks.push(chunk);
+                                chunk = word;
+                            }
+                        });
+                        current = chunk;
+                    }
+                }
+            });
+
+            if (current) chunks.push(current);
+            return chunks;
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+
+            if (!cachedPtBrVoice) {
+                cachedPtBrVoice = getPreferredPtBrVoice();
+            }
+
+            const normalizedText = normalizeTextForSpeech(text);
+            if (!normalizedText) return;
+
+            const chunks = splitTextForSpeech(normalizedText);
+
+            window.speechSynthesis.cancel();
+
+            chunks.forEach(chunk => {
+                const utterance = new SpeechSynthesisUtterance(chunk);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.96;
+                utterance.pitch = 1.02;
+                utterance.volume = 1.0;
+                if (cachedPtBrVoice) utterance.voice = cachedPtBrVoice;
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                cachedPtBrVoice = getPreferredPtBrVoice();
+            };
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeVoiceGuideState();
+        });
+
+        // ===== FUNÇÕES DE AJUSTE DE TAMANHO DE FONTE =====
+        function updateFontSizePreview() {
+            const slider = document.getElementById('fontSizeSlider');
+            const percentage = slider.value;
+            const scale = percentage / 100;
+            const previewTitle = document.getElementById('previewTitle');
+            const previewText = document.getElementById('previewText');
+            const percentageDisplay = document.getElementById('fontSizePercentage');
+            
+            previewTitle.style.fontSize = (1.5 * scale) + 'rem';
+            previewText.style.fontSize = (0.95 * scale) + 'rem';
+            percentageDisplay.textContent = percentage;
+            
+            // Aplicar o tamanho na página em tempo real
+            applyFontSizeToPage(scale);
+        }
+
+        function openFontSizeModal() {
+            const modal = document.getElementById('fontSizeModalOverlay');
+            modal.classList.add('active');
+            
+            // Carregar o tamanho salvo
+            const savedSize = localStorage.getItem('fontSizeScale') || 100;
+            document.getElementById('fontSizeSlider').value = savedSize;
+            updateFontSizePreview();
+        }
+
+        function closeFontSizeModal() {
+            const modal = document.getElementById('fontSizeModalOverlay');
+            modal.classList.remove('active');
+        }
+
+        function saveFontSize() {
+            const slider = document.getElementById('fontSizeSlider');
+            const scale = slider.value / 100;
+            const fontSizeBtn = document.querySelector('.accessibility-btn:nth-child(3)');
+            
+            // Salvar no localStorage
+            localStorage.setItem('fontSizeScale', slider.value);
+            
+            // Aplicar o tamanho em toda a página
+            applyFontSizeToPage(scale);
+            
+            // Controlar o estado do botão "Ajuste_texto"
+            if (slider.value === '100') {
+                fontSizeBtn.classList.remove('active');
+            } else {
+                fontSizeBtn.classList.add('active');
+            }
+            
+            // Fechar o modal
+            closeFontSizeModal();
+        }
+
+        function applyFontSizeToPage(scale) {
+            const root = document.documentElement;
+            root.style.fontSize = (16 * scale) + 'px';
+
+            const extraScale = Math.max(0, scale - 1);
+            const logoLiftBoost = Math.max(0, scale - 1.2) * 180;
+            const logoLift = Math.min(220, extraScale * 260 + logoLiftBoost);
+            const logoUpLift = Math.min(190, extraScale * 280);
+            const screenLoginLift = Math.min(120, extraScale * 180);
+
+            root.style.setProperty('--login-logo-lift', `${logoLift}px`);
+            root.style.setProperty('--login-logo-up-lift', `${logoUpLift}px`);
+            root.style.setProperty('--screen-login-lift', `${screenLoginLift}px`);
+        }
+
+        // Aplicar o tamanho salvo ao carregar a página
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedSize = localStorage.getItem('fontSizeScale');
+            if (savedSize) {
+                const scale = savedSize / 100;
+                applyFontSizeToPage(scale);
+                
+                // Controlar o estado do botão "Ajuste_texto"
+                const fontSizeBtn = document.querySelector('.accessibility-btn:nth-child(3)');
+                if (savedSize === '100') {
+                    fontSizeBtn.classList.remove('active');
+                } else {
+                    fontSizeBtn.classList.add('active');
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
